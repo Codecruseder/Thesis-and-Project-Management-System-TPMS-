@@ -59,7 +59,11 @@ INSTALLED_APPS = [
     'corsheaders',
     # Local CapstoneConnect apps
     'apps.core',
+    'apps.accounts',
+    'apps.research',
 ]
+
+AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -113,16 +117,13 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {
+            'min_length': 6,
+        },
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
 
@@ -149,6 +150,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Django REST Framework
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
     'DEFAULT_RENDERER_CLASSES': (
         ['rest_framework.renderers.JSONRenderer', 'rest_framework.renderers.BrowsableAPIRenderer']
         if DEBUG
@@ -160,11 +167,22 @@ REST_FRAMEWORK = {
 }
 
 
-# CORS configuration for separate React + Vite frontend
+# CORS, CSRF, and Session cookie configuration for the React + Vite SPA
 CORS_ALLOWED_ORIGINS = _parse_csv(
     os.environ.get('CORS_ALLOWED_ORIGINS'),
     default=['http://localhost:5173', 'http://127.0.0.1:5173'],
 )
+CORS_ALLOW_CREDENTIALS = True
+
+CSRF_TRUSTED_ORIGINS = _parse_csv(
+    os.environ.get('CSRF_TRUSTED_ORIGINS'),
+    default=['http://localhost:5173', 'http://127.0.0.1:5173'],
+)
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = False
 
 
 # Email

@@ -1,0 +1,124 @@
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { ApiError } from '../api/client'
+import { useAuth } from '../context/useAuth'
+import { ROLE_DASHBOARD_PATHS } from '../types/auth'
+
+export function LoginPage() {
+  const { user, login } = useAuth()
+  const navigate = useNavigate()
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  if (user) {
+    return <Navigate to={ROLE_DASHBOARD_PATHS[user.role]} replace />
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+
+    if (!email.trim() || !password) {
+      setError('Please enter both your email and password.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const signedInUser = await login({ email: email.trim(), password })
+      navigate(ROLE_DASHBOARD_PATHS[signedInUser.role], { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError('Unable to sign in. Please verify the API server is running.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-md px-6 py-12">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div className="space-y-1 border-b border-slate-100 pb-4">
+          <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
+          <p className="text-sm text-slate-600">
+            Access your role-specific CapstoneConnect workspace.
+          </p>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          >
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+          <div>
+            <label
+              htmlFor="login-email"
+              className="block text-sm font-medium text-slate-700"
+            >
+              Email Address
+            </label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@university.edu"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="login-password"
+              className="block text-sm font-medium text-slate-700"
+            >
+              Password
+            </label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? 'Signing in...' : 'Sign in'}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Are you a student?{' '}
+          <Link
+            to="/register"
+            className="font-medium text-indigo-600 hover:underline"
+          >
+            Create a student account
+          </Link>
+        </p>
+      </div>
+    </main>
+  )
+}

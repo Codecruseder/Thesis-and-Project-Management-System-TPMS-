@@ -1,0 +1,278 @@
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { ApiError } from '../api/client'
+import { useAuth } from '../context/useAuth'
+import { ROLE_DASHBOARD_PATHS } from '../types/auth'
+
+export function RegisterPage() {
+  const { user, register } = useAuth()
+  const navigate = useNavigate()
+
+  const [form, setForm] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    student_id: '',
+    department: '',
+    batch_or_semester: '',
+    password: '',
+    confirm_password: '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
+  const [submitting, setSubmitting] = useState(false)
+
+  if (user) {
+    return <Navigate to={ROLE_DASHBOARD_PATHS[user.role]} replace />
+  }
+
+  const updateField = (field: keyof typeof form, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setFieldErrors({})
+
+    if (form.password.length < 6) {
+      setFieldErrors({ password: ['Password must be at least 6 characters long.'] })
+      setError('Please fix the highlighted fields.')
+      return
+    }
+    if (form.password !== form.confirm_password) {
+      setFieldErrors({ confirm_password: ['Passwords do not match.'] })
+      setError('Passwords do not match.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const createdUser = await register(form)
+      navigate(ROLE_DASHBOARD_PATHS[createdUser.role], { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message)
+        setFieldErrors(err.fieldErrors)
+      } else {
+        setError('Unable to complete registration. Please try again.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const renderFieldError = (name: string) =>
+    fieldErrors[name]?.map((msg) => (
+      <p key={msg} className="mt-1 text-xs text-rose-600">
+        {msg}
+      </p>
+    ))
+
+  return (
+    <main className="mx-auto max-w-xl px-6 py-10">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div className="space-y-1 border-b border-slate-100 pb-4">
+          <h1 className="text-2xl font-bold text-slate-900">
+            Student Registration
+          </h1>
+          <p className="text-sm text-slate-600">
+            Create your CapstoneConnect student account. Faculty, coordinator,
+            admin, and defense panel accounts are provisioned by administrators.
+          </p>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          >
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="first_name"
+                className="block text-sm font-medium text-slate-700"
+              >
+                First Name
+              </label>
+              <input
+                id="first_name"
+                name="first_name"
+                type="text"
+                required
+                value={form.first_name}
+                onChange={(e) => updateField('first_name', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+              {renderFieldError('first_name')}
+            </div>
+
+            <div>
+              <label
+                htmlFor="last_name"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Last Name
+              </label>
+              <input
+                id="last_name"
+                name="last_name"
+                type="text"
+                required
+                value={form.last_name}
+                onChange={(e) => updateField('last_name', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+              {renderFieldError('last_name')}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="email"
+              className="block text-sm font-medium text-slate-700"
+            >
+              University Email
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={form.email}
+              onChange={(e) => updateField('email', e.target.value)}
+              placeholder="student@university.edu"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+            {renderFieldError('email')}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="student_id"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Student ID
+              </label>
+              <input
+                id="student_id"
+                name="student_id"
+                type="text"
+                required
+                value={form.student_id}
+                onChange={(e) => updateField('student_id', e.target.value)}
+                placeholder="e.g. CSE-2026-001"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+              {renderFieldError('student_id')}
+            </div>
+
+            <div>
+              <label
+                htmlFor="batch_or_semester"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Batch / Semester
+              </label>
+              <input
+                id="batch_or_semester"
+                name="batch_or_semester"
+                type="text"
+                required
+                value={form.batch_or_semester}
+                onChange={(e) => updateField('batch_or_semester', e.target.value)}
+                placeholder="e.g. Fall 2026"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+              {renderFieldError('batch_or_semester')}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="department"
+              className="block text-sm font-medium text-slate-700"
+            >
+              Department
+            </label>
+            <input
+              id="department"
+              name="department"
+              type="text"
+              required
+              value={form.department}
+              onChange={(e) => updateField('department', e.target.value)}
+              placeholder="e.g. Computer Science & Engineering"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+            {renderFieldError('department')}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Password
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => updateField('password', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+              {renderFieldError('password')}
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirm_password"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Confirm Password
+              </label>
+              <input
+                id="confirm_password"
+                name="confirm_password"
+                type="password"
+                required
+                autoComplete="new-password"
+                value={form.confirm_password}
+                onChange={(e) => updateField('confirm_password', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+              {renderFieldError('confirm_password')}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? 'Creating Student Account...' : 'Create Student Account'}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Already have an account?{' '}
+          <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+            Sign in
+          </Link>
+        </p>
+      </div>
+    </main>
+  )
+}

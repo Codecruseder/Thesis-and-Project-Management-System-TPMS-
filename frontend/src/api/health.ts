@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './client'
+
 export interface HealthStatusResponse {
   status: 'ok' | 'degraded'
   service: string
@@ -11,8 +13,7 @@ export interface HealthCheckResult {
   data: HealthStatusResponse
 }
 
-const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
-export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '')
+export { API_BASE_URL }
 
 /**
  * Calls the Django REST health-check endpoint to verify both API reachability
@@ -23,6 +24,7 @@ export async function fetchHealthStatus(
 ): Promise<HealthCheckResult> {
   const response = await fetch(`${API_BASE_URL}/api/health/`, {
     method: 'GET',
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
     },
