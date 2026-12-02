@@ -47,7 +47,7 @@ export function LoginPage() {
         <div className="space-y-1 border-b border-slate-100 pb-4">
           <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
           <p className="text-sm text-slate-600">
-            Access your role-specific CapstoneConnect workspace.
+            Access your role-specific Thesis and Project Management System (TPMS) workspace.
           </p>
         </div>
 

@@ -29,15 +29,15 @@ export function Navbar() {
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
         <Link to="/" className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
-            CC
+          <span className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-indigo-600 px-2 text-xs font-bold tracking-tight text-white">
+            TPMS
           </span>
           <div>
             <p className="text-base font-semibold text-slate-900">
-              CapstoneConnect
+              Thesis and Project Management System
             </p>
             <p className="text-xs text-slate-500">
-              University Thesis &amp; Capstone Management
+              TPMS &middot; University Thesis &amp; Capstone Management
             </p>
           </div>
         </Link>

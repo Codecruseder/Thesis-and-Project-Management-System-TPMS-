@@ -77,8 +77,9 @@ export function RegisterPage() {
             Student Registration
           </h1>
           <p className="text-sm text-slate-600">
-            Create your CapstoneConnect student account. Faculty, coordinator,
-            admin, and defense panel accounts are provisioned by administrators.
+            Create your Thesis and Project Management System (TPMS) student
+            account. Faculty, coordinator, admin, and defense panel accounts are
+            provisioned by administrators.
           </p>
         </div>
 

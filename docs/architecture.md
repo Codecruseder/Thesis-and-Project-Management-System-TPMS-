@@ -1,8 +1,8 @@
-# CapstoneConnect Architecture Notes
+# Thesis and Project Management System (TPMS) Architecture Notes
 
 ## Separation of Concerns
 
-CapstoneConnect uses a decoupled client-server architecture:
+Thesis and Project Management System (TPMS) uses a decoupled client-server architecture:
 
 - **`backend/` (Django + Django REST Framework + PostgreSQL):** Owns domain models, business rules, authentication/authorization, database migrations, and JSON REST APIs under `/api/`.
 - **`frontend/` (React + TypeScript + Vite + Tailwind CSS):** Owns UI rendering, client-side routing/state, and typed API requests to the backend via `VITE_API_BASE_URL`.

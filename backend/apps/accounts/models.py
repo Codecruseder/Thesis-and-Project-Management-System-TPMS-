@@ -50,7 +50,7 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     """
-    Custom CapstoneConnect user model.
+    Custom Thesis and Project Management System (TPMS) user model.
 
     Application roles (`role`) are intentionally kept separate from Django's
     internal admin flags (`is_staff`, `is_superuser`).
