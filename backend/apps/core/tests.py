@@ -15,7 +15,7 @@ class HealthCheckTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['status'], 'ok')
         self.assertEqual(response.data['database'], 'connected')
-        self.assertEqual(response.data['service'], 'capstoneconnect-api')
+        self.assertEqual(response.data['service'], 'tpms-api')
 
     def test_health_check_returns_503_when_database_fails(self):
         with patch('apps.core.views.connection.cursor', side_effect=DatabaseError('connection refused')):

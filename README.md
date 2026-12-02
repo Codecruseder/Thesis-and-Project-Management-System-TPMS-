@@ -1,6 +1,6 @@
-# CapstoneConnect
+# Thesis and Project Management System (TPMS)
 
-CapstoneConnect is a university thesis and capstone project management platform built with **React + TypeScript + Vite + Tailwind CSS** on the frontend and **Django + Django REST Framework + PostgreSQL** on the backend.
+Thesis and Project Management System (TPMS) is a university thesis and capstone project management platform built with **React + TypeScript + Vite + Tailwind CSS** on the frontend and **Django + Django REST Framework + PostgreSQL** on the backend.
 
 > **Current Milestone:** Initial development foundation (decoupled frontend/backend setup, PostgreSQL configuration via environment variables, CORS, and `/api/health/` readiness check).
 
@@ -9,7 +9,7 @@ CapstoneConnect is a university thesis and capstone project management platform 
 ## Project Structure
 
 ```text
-CapstoneConnect/
+tpms/
 ├── backend/          # Django + DRF REST API and PostgreSQL ORM
 │   ├── config/       # Project settings, root URLs, WSGI/ASGI
 │   ├── apps/         # Modular Django apps (starts with apps/core)
@@ -46,7 +46,7 @@ Make sure the following tools are installed locally:
 
 ## 1. Local PostgreSQL Setup
 
-Create a dedicated PostgreSQL database for CapstoneConnect (and optionally a dedicated database user).
+Create a dedicated PostgreSQL database for Thesis and Project Management System (TPMS) (and optionally a dedicated database user). Note: the default database name remains `capstone_connect` for compatibility with existing collaborator setups.
 
 Using `psql` (replace `postgres` if you use another superuser):
 
@@ -165,7 +165,7 @@ The frontend will listen at `http://localhost:5173`.
    Expected response (`200 OK`) when PostgreSQL is connected:
    ```json
    {
-     "service": "capstoneconnect-api",
+     "service": "tpms-api",
      "timestamp": "...",
      "status": "ok",
      "database": "connected"

@@ -15,7 +15,7 @@ def health_check(request):
     Report API and PostgreSQL database connectivity for readiness checks.
     """
     payload = {
-        'service': 'capstoneconnect-api',
+        'service': 'tpms-api',
         'timestamp': datetime.now(timezone.utc).isoformat(),
     }
 

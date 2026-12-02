@@ -1,5 +1,5 @@
 """
-Django settings for CapstoneConnect.
+Django settings for Thesis and Project Management System (TPMS).
 
 Configuration is loaded from environment variables (and backend/.env during
 local development) so secrets and database credentials are never hardcoded.
@@ -57,7 +57,7 @@ INSTALLED_APPS = [
     # Third-party packages
     'rest_framework',
     'corsheaders',
-    # Local CapstoneConnect apps
+    # Local TPMS apps
     'apps.core',
     'apps.accounts',
     'apps.research',

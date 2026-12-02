@@ -73,6 +73,9 @@ export function HomePage() {
     <main className="mx-auto max-w-5xl space-y-8 px-6 py-10">
       <section className="flex flex-wrap items-center justify-between gap-6">
         <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+            Thesis and Project Management System (TPMS)
+          </p>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Academic Project Lifecycle Platform
           </h1>

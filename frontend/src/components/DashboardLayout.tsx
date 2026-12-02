@@ -120,10 +120,13 @@ export function DashboardLayout({
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold tracking-tight text-white">
-                  CapstoneConnect
+                  TPMS
                 </p>
-                <p className="truncate text-[11px] text-white/65">
-                  Academic Portal
+                <p
+                  title="Thesis and Project Management System"
+                  className="truncate text-[11px] text-white/65"
+                >
+                  Thesis and Project Management System
                 </p>
               </div>
             )}
@@ -281,7 +284,7 @@ export function DashboardLayout({
 
             <div>
               <p className="text-xs font-medium text-slate-500">
-                CapstoneConnect / {breadcrumb}
+                TPMS / {breadcrumb}
               </p>
               <h1 className="text-base font-bold text-charcoal sm:text-lg">
                 {pageTitle}
