@@ -58,10 +58,17 @@ def get_coordinator_department(user) -> str | None:
         return None
     try:
         profile = user.coordinator_profile
+        dept = (profile.department or '').strip()
+        if dept:
+            return dept
     except CoordinatorProfile.DoesNotExist:
-        return None
-    dept = (profile.department or '').strip()
-    return dept or None
+        pass
+    db_dept = (
+        CoordinatorProfile.objects.filter(user_id=user.pk)
+        .values_list('department', flat=True)
+        .first()
+    )
+    return (db_dept or '').strip() or None
 
 
 def resolve_faculty_management_scope(user, target_department: str | None = None) -> str | None:

@@ -1,15 +1,36 @@
-from django.contrib.auth import authenticate, login, logout
-from django.db.models import Q, TextField, Value
-from django.db.models.functions import Cast, Concat
+import logging
+import secrets
+
+from django.conf import settings
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import EmailMultiAlternatives
+from django.db.models import Count, F, IntegerField, OuterRef, Q, Subquery, TextField, Value
+from django.db.models.functions import Cast, Coalesce, Concat
 from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
 from django.utils.decorators import method_decorator
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import FacultyProfile, User, UserRole
+from .models import (
+    FacultyProfile,
+    Notification,
+    NotificationType,
+    StudentProfile,
+    User,
+    UserRole,
+    delete_stored_picture,
+)
+from .notifications import create_notification
 from .permissions import (
     IsAdminOrCoordinator,
     IsAdminRole,
@@ -20,6 +41,10 @@ from .permissions import (
     resolve_faculty_management_scope,
 )
 from .serializers import (
+    AdminDirectPasswordSerializer,
+    AdminManageCreateSerializer,
+    AdminManageSerializer,
+    AdminManageUpdateSerializer,
     FacultyActivationSerializer,
     FacultyCreateSerializer,
     FacultyDirectoryDetailSerializer,
@@ -28,11 +53,29 @@ from .serializers import (
     FacultyManageUpdateSerializer,
     FacultyProfileSerializer,
     FacultyProfileUpdateSerializer,
+    FacultyRankingSerializer,
     LoginSerializer,
+    NotificationSerializer,
+    PasswordResetCompleteSerializer,
+    PasswordResetRequestSerializer,
+    PasswordResetTokenSerializer,
+    ProfilePictureUploadSerializer,
     ProfileUpdateSerializer,
+    StudentDirectoryDetailSerializer,
+    StudentDirectorySerializer,
+    StudentManageCreateSerializer,
+    StudentManageSerializer,
+    StudentManageUpdateSerializer,
     StudentRegistrationSerializer,
     UserSerializer,
 )
+from .throttles import (
+    PasswordResetConfirmIPThrottle,
+    PasswordResetRequestEmailThrottle,
+    PasswordResetRequestIPThrottle,
+)
+
+logger = logging.getLogger(__name__)
 
 
 @method_decorator(ensure_csrf_cookie, name='dispatch')
@@ -131,6 +174,47 @@ class CurrentUserView(APIView):
         return Response({'user': UserSerializer(user).data}, status=status.HTTP_200_OK)
 
 
+def _replace_profile_picture(profile, uploaded_file) -> None:
+    """Validate and save a new profile picture, removing the prior file afterwards."""
+    previous_picture = profile.profile_picture
+    previous_name = previous_picture.name if previous_picture else ''
+    profile.profile_picture = uploaded_file
+    profile.save(update_fields=['profile_picture', 'updated_at'])
+    if previous_name and previous_name != profile.profile_picture.name:
+        delete_stored_picture(previous_picture)
+
+
+def _clear_profile_picture(profile) -> None:
+    """Clear the profile picture reference and remove any stored file."""
+    previous_picture = profile.profile_picture
+    if not previous_picture:
+        return
+    profile.profile_picture = None
+    profile.save(update_fields=['profile_picture', 'updated_at'])
+    delete_stored_picture(previous_picture)
+
+
+class StudentProfilePictureView(APIView):
+    """Allows an authenticated student to upload, replace, or remove their own picture."""
+
+    permission_classes = [IsAuthenticated, IsStudent]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        profile = get_object_or_404(StudentProfile, user=request.user)
+        serializer = ProfilePictureUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        _replace_profile_picture(profile, serializer.validated_data['profile_picture'])
+        request.user.refresh_from_db()
+        return Response({'user': UserSerializer(request.user).data}, status=status.HTTP_200_OK)
+
+    def delete(self, request):
+        profile = get_object_or_404(StudentProfile, user=request.user)
+        _clear_profile_picture(profile)
+        request.user.refresh_from_db()
+        return Response({'user': UserSerializer(request.user).data}, status=status.HTTP_200_OK)
+
+
 class FacultyProfileView(APIView):
     """Allows an authenticated faculty member to view and update their FacultyProfile."""
 
@@ -172,12 +256,48 @@ class FacultyProfileView(APIView):
         )
 
 
+class FacultyProfilePictureView(APIView):
+    """Allows an authenticated faculty member to upload, replace, or remove their own picture."""
+
+    permission_classes = [IsAuthenticated, IsFaculty]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        profile, _ = FacultyProfile.objects.get_or_create(user=request.user)
+        serializer = ProfilePictureUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        _replace_profile_picture(profile, serializer.validated_data['profile_picture'])
+        request.user.refresh_from_db()
+        return Response(
+            {
+                'faculty_profile': FacultyProfileSerializer(profile).data,
+                'user': UserSerializer(request.user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request):
+        profile, _ = FacultyProfile.objects.get_or_create(user=request.user)
+        _clear_profile_picture(profile)
+        request.user.refresh_from_db()
+        return Response(
+            {
+                'faculty_profile': FacultyProfileSerializer(profile).data,
+                'user': UserSerializer(request.user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 def _active_faculty_queryset():
-    return (
+    from apps.projects.services import with_faculty_quota_annotations
+
+    qs = (
         FacultyProfile.objects.select_related('user')
         .filter(user__is_active=True, user__role=UserRole.FACULTY)
         .order_by('user__last_name', 'user__first_name', 'id')
     )
+    return with_faculty_quota_annotations(qs)
 
 
 class FacultyDirectoryListView(APIView):
@@ -230,13 +350,120 @@ class FacultyDirectoryDetailView(APIView):
         )
 
 
+class FacultyRankingListView(APIView):
+    """
+    Public leaderboard returning active faculty ranked by completed theses/projects
+    and number of supervised students (combining baseline counters and live SupervisionAssignments).
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        from apps.projects.models import Project, SupervisionAssignment
+        from apps.research.models import ResearchOpportunity
+        from apps.teams.models import TeamMembership
+
+        completed_subquery = (
+            SupervisionAssignment.objects.filter(
+                faculty=OuterRef('pk'),
+                is_active=True,
+                project__status=Project.Status.COMPLETED,
+            )
+            .values('faculty')
+            .annotate(total=Count('id'))
+            .values('total')
+        )
+        active_sup_subquery = (
+            SupervisionAssignment.objects.filter(
+                faculty=OuterRef('pk'),
+                is_active=True,
+            )
+            .exclude(project__status=Project.Status.WITHDRAWN)
+            .values('faculty')
+            .annotate(total=Count('id'))
+            .values('total')
+        )
+        supervised_members_subquery = (
+            TeamMembership.objects.filter(
+                team__projects__assignments__faculty=OuterRef('pk'),
+                team__projects__assignments__is_active=True,
+                is_active=True,
+            )
+            .exclude(team__projects__status=Project.Status.WITHDRAWN)
+            .values('team__projects__assignments__faculty')
+            .annotate(total=Count('id'))
+            .values('total')
+        )
+        open_opps_subquery = (
+            ResearchOpportunity.objects.filter(
+                faculty=OuterRef('pk'),
+                status='OPEN',
+            )
+            .values('faculty')
+            .annotate(total=Count('id'))
+            .values('total')
+        )
+
+        queryset = (
+            _active_faculty_queryset()
+            .annotate(
+                completed_projects_count=Coalesce(
+                    Subquery(completed_subquery, output_field=IntegerField()),
+                    Value(0),
+                ),
+                active_supervisions_count=Coalesce(
+                    Subquery(active_sup_subquery, output_field=IntegerField()),
+                    Value(0),
+                ),
+                supervised_team_members_count=Coalesce(
+                    Subquery(supervised_members_subquery, output_field=IntegerField()),
+                    Value(0),
+                ),
+                open_opportunities_count=Coalesce(
+                    Subquery(open_opps_subquery, output_field=IntegerField()),
+                    Value(0),
+                ),
+            )
+            .annotate(
+                ranking_theses_score=F('completed_theses_count') + F('completed_projects_count'),
+                ranking_students_score=(
+                    F('supervised_students_count') + F('supervised_team_members_count')
+                ),
+            )
+            .order_by(
+                '-ranking_theses_score',
+                '-ranking_students_score',
+                '-active_supervisions_count',
+                '-open_opportunities_count',
+                'user__last_name',
+                'id',
+            )
+        )
+        raw_limit = request.query_params.get('limit', '').strip()
+        if raw_limit.isdigit() and int(raw_limit) > 0:
+            queryset = queryset[: int(raw_limit)]
+
+        serialized = FacultyRankingSerializer(queryset, many=True).data
+        ranked = [
+            {**entry, 'rank': index + 1}
+            for index, entry in enumerate(serialized)
+        ]
+        return Response({'rankings': ranked}, status=status.HTTP_200_OK)
+
+
 def _managed_faculty_queryset(authorized_department: str | None):
+    from apps.projects.services import with_faculty_quota_annotations
+
     qs = FacultyProfile.objects.select_related('user').filter(
         user__role=UserRole.FACULTY
     )
     if authorized_department is not None:
         qs = qs.filter(department__iexact=authorized_department)
-    return qs.order_by('user__last_name', 'user__first_name', 'id')
+    return with_faculty_quota_annotations(qs).order_by(
+        'user__last_name',
+        'user__first_name',
+        'id',
+    )
 
 
 class FacultyManagementListCreateView(APIView):
@@ -410,9 +637,9 @@ class StudentDashboardView(BaseRoleDashboardView):
     permission_classes = [IsAuthenticated, IsStudent]
     dashboard_title = 'Student Dashboard'
     upcoming_modules = [
-        'Capstone team creation & invitations',
         'Faculty advisor discovery & supervision requests',
         'Proposal & milestone document submissions',
+        'Defense panel scheduling & evaluation',
     ]
 
 
@@ -452,3 +679,725 @@ class DefensePanelDashboardView(BaseRoleDashboardView):
         'Assigned thesis & capstone defense schedule',
         'Student deliverable review & grading rubrics',
     ]
+
+
+PASSWORD_RESET_GENERIC_MESSAGE = (
+    'If an active account matches that email address, a password reset link has been sent.'
+)
+
+
+def _format_reset_expiry_label() -> str:
+    timeout_seconds = max(60, int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 3600)))
+    if timeout_seconds % 3600 == 0:
+        hours = timeout_seconds // 3600
+        return f'{hours} {"hour" if hours == 1 else "hours"}'
+    minutes = max(1, timeout_seconds // 60)
+    return f'{minutes} {"minute" if minutes == 1 else "minutes"}'
+
+
+def _send_password_reset_email(user: User) -> None:
+    """Build and send a single-use, time-limited password reset email without logging tokens."""
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    reset_url = f'{settings.FRONTEND_URL}/reset-password/{uid}/{token}'
+    context = {
+        'recipient_name': user.first_name or user.full_name or 'TPMS User',
+        'user_email': user.email,
+        'reset_url': reset_url,
+        'expiry_label': _format_reset_expiry_label(),
+    }
+    text_body = render_to_string('accounts/emails/password_reset_email.txt', context)
+    html_body = render_to_string('accounts/emails/password_reset_email.html', context)
+
+    message = EmailMultiAlternatives(
+        subject='Reset your TPMS password',
+        body=text_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[user.email],
+    )
+    message.attach_alternative(html_body, 'text/html')
+    message.send(fail_silently=False)
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PasswordResetRequestView(APIView):
+    """Requests a password reset link for any active account role without enumerating emails."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [
+        PasswordResetRequestIPThrottle,
+        PasswordResetRequestEmailThrottle,
+    ]
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email']
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None:
+            try:
+                _send_password_reset_email(user)
+            except Exception:
+                # Log only a non-sensitive diagnostic; never log reset tokens or UIDs.
+                logger.warning('Password reset email dispatch failed.')
+
+        return Response(
+            {'detail': PASSWORD_RESET_GENERIC_MESSAGE},
+            status=status.HTTP_200_OK,
+        )
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PasswordResetConfirmView(APIView):
+    """Validates a password reset uid and token pair before showing the reset form."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetConfirmIPThrottle]
+
+    def post(self, request):
+        serializer = PasswordResetTokenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            {'valid': True, 'detail': 'Reset link is valid.'},
+            status=status.HTTP_200_OK,
+        )
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PasswordResetCompleteView(APIView):
+    """Updates the account password from a valid reset token without auto-login."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetConfirmIPThrottle]
+
+    def post(self, request):
+        serializer = PasswordResetCompleteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        if request.user.is_authenticated and request.user.pk == user.pk:
+            logout(request)
+        return Response(
+            {
+                'detail': (
+                    'Your password has been reset successfully. '
+                    'You can now sign in with your new password.'
+                )
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+def _generate_temporary_password(target_user: User) -> str:
+    """Generate a high-entropy temporary recovery password passing Django password validators."""
+    uppercase = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+    lowercase = 'abcdefghijkmnopqrstuvwxyz'
+    digits = '23456789'
+    symbols = '!@#$%&*'
+    alphabet = uppercase + lowercase + digits + symbols
+
+    for _ in range(10):
+        chars = [
+            secrets.choice(uppercase),
+            secrets.choice(uppercase),
+            secrets.choice(lowercase),
+            secrets.choice(lowercase),
+            secrets.choice(digits),
+            secrets.choice(digits),
+            secrets.choice(symbols),
+            *(secrets.choice(alphabet) for _ in range(5)),
+        ]
+        secrets.SystemRandom().shuffle(chars)
+        candidate = ''.join(chars)
+        try:
+            validate_password(candidate, user=target_user)
+            return candidate
+        except DjangoValidationError:
+            continue
+    return ''.join(secrets.choice(alphabet) for _ in range(14))
+
+
+def _build_password_reset_url(user: User) -> str:
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    return f'{settings.FRONTEND_URL}/reset-password/{uid}/{token}'
+
+
+class StudentManagementListCreateView(APIView):
+    """Lists and creates STUDENT accounts for application administrators."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request):
+        base_qs = (
+            StudentProfile.objects.select_related('user')
+            .filter(user__role=UserRole.STUDENT)
+            .order_by('user__last_name', 'user__first_name', 'id')
+        )
+        departments = sorted(
+            {
+                dept.strip()
+                for dept in base_qs.values_list('department', flat=True)
+                if dept and dept.strip()
+            }
+        )
+
+        queryset = base_qs
+        search = request.query_params.get('search', '').strip()
+        department = request.query_params.get('department', '').strip()
+        status_filter = request.query_params.get('status', '').strip().lower()
+
+        if department:
+            queryset = queryset.filter(department__iexact=department)
+
+        if status_filter == 'active':
+            queryset = queryset.filter(user__is_active=True)
+        elif status_filter == 'inactive':
+            queryset = queryset.filter(user__is_active=False)
+
+        if search:
+            queryset = queryset.annotate(
+                full_name_text=Concat(
+                    'user__first_name',
+                    Value(' '),
+                    'user__last_name',
+                )
+            ).filter(
+                Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+                | Q(full_name_text__icontains=search)
+                | Q(user__email__icontains=search)
+                | Q(student_id__icontains=search)
+            )
+
+        return Response(
+            {
+                'students': StudentManageSerializer(queryset, many=True).data,
+                'departments': departments,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        serializer = StudentManageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile = serializer.save()
+        return Response(
+            {'student': StudentManageSerializer(profile).data},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class StudentManagementDetailView(APIView):
+    """Retrieves or updates a managed student account for application administrators."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request, pk: int):
+        profile = get_object_or_404(
+            StudentProfile.objects.select_related('user'),
+            pk=pk,
+            user__role=UserRole.STUDENT,
+        )
+        return Response(
+            {'student': StudentManageSerializer(profile).data},
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request, pk: int):
+        profile = get_object_or_404(
+            StudentProfile.objects.select_related('user'),
+            pk=pk,
+            user__role=UserRole.STUDENT,
+        )
+        serializer = StudentManageUpdateSerializer(
+            instance=profile,
+            data=request.data,
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        updated = serializer.save()
+        return Response(
+            {'student': StudentManageSerializer(updated).data},
+            status=status.HTTP_200_OK,
+        )
+
+
+class StudentActivationView(APIView):
+    """Deactivates or reactivates a student account without deleting records."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def patch(self, request, pk: int):
+        profile = get_object_or_404(
+            StudentProfile.objects.select_related('user'),
+            pk=pk,
+            user__role=UserRole.STUDENT,
+        )
+        serializer = FacultyActivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        profile.user.is_active = serializer.validated_data['is_active']
+        profile.user.save(update_fields=['is_active'])
+        profile.refresh_from_db()
+        return Response(
+            {'student': StudentManageSerializer(profile).data},
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminManagementListCreateView(APIView):
+    """Lists and creates application ADMIN user accounts."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request):
+        queryset = User.objects.filter(role=UserRole.ADMIN).order_by(
+            'last_name',
+            'first_name',
+            'id',
+        )
+        search = request.query_params.get('search', '').strip()
+        status_filter = request.query_params.get('status', '').strip().lower()
+
+        if status_filter == 'active':
+            queryset = queryset.filter(is_active=True)
+        elif status_filter == 'inactive':
+            queryset = queryset.filter(is_active=False)
+
+        if search:
+            queryset = queryset.annotate(
+                full_name_text=Concat('first_name', Value(' '), 'last_name')
+            ).filter(
+                Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(full_name_text__icontains=search)
+                | Q(email__icontains=search)
+            )
+
+        return Response(
+            {'admins': AdminManageSerializer(queryset, many=True).data},
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        serializer = AdminManageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        admin_user = serializer.save()
+        return Response(
+            {'admin': AdminManageSerializer(admin_user).data},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminManagementDetailView(APIView):
+    """Retrieves or updates an application ADMIN account."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request, pk: int):
+        admin_user = get_object_or_404(User, pk=pk, role=UserRole.ADMIN)
+        return Response(
+            {'admin': AdminManageSerializer(admin_user).data},
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request, pk: int):
+        admin_user = get_object_or_404(User, pk=pk, role=UserRole.ADMIN)
+        serializer = AdminManageUpdateSerializer(
+            instance=admin_user,
+            data=request.data,
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        updated = serializer.save()
+        return Response(
+            {'admin': AdminManageSerializer(updated).data},
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminActivationView(APIView):
+    """Deactivates or reactivates an ADMIN account while protecting the last active admin."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def patch(self, request, pk: int):
+        admin_user = get_object_or_404(User, pk=pk, role=UserRole.ADMIN)
+        serializer = FacultyActivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        target_active = serializer.validated_data['is_active']
+
+        if not target_active:
+            if admin_user.pk == request.user.pk:
+                return Response(
+                    {'detail': 'You cannot deactivate your own active administrator account.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            remaining_active = (
+                User.objects.filter(role=UserRole.ADMIN, is_active=True)
+                .exclude(pk=admin_user.pk)
+                .count()
+            )
+            if remaining_active == 0:
+                return Response(
+                    {'detail': 'At least one active administrator account must remain active.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        admin_user.is_active = target_active
+        admin_user.save(update_fields=['is_active'])
+        admin_user.refresh_from_db()
+        return Response(
+            {'admin': AdminManageSerializer(admin_user).data},
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminUserPasswordManageView(APIView):
+    """
+    Allows an administrator to directly set a new password, issue an immediate
+    temporary recovery password, or generate/email a direct reset link for any
+    Faculty, Student, or Admin user.
+    """
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def post(self, request, user_id: int):
+        target_user = get_object_or_404(
+            User,
+            pk=user_id,
+            role__in=[UserRole.FACULTY, UserRole.STUDENT, UserRole.ADMIN],
+        )
+        serializer = AdminDirectPasswordSerializer(
+            data=request.data,
+            context={'target_user': target_user},
+        )
+        serializer.is_valid(raise_exception=True)
+
+        mode = serializer.validated_data['mode']
+        send_email = serializer.validated_data.get('send_email', False)
+
+        if mode == AdminDirectPasswordSerializer.MODE_SET:
+            target_user.set_password(serializer.validated_data['new_password'])
+            target_user.save(update_fields=['password'])
+            if target_user.pk == request.user.pk:
+                update_session_auth_hash(request, target_user)
+            else:
+                create_notification(
+                    recipient=target_user,
+                    actor=request.user,
+                    notification_type=NotificationType.PASSWORD_UPDATED,
+                    title='Password Updated by Administrator',
+                    message='An administrator updated your TPMS account password.',
+                    link='/profile',
+                )
+            return Response(
+                {
+                    'detail': f'Password updated directly for {target_user.full_name} ({target_user.email}).',
+                    'mode': mode,
+                    'user_id': target_user.id,
+                    'email': target_user.email,
+                    'full_name': target_user.full_name,
+                    'role': target_user.role,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        if mode == AdminDirectPasswordSerializer.MODE_TEMPORARY:
+            temp_password = _generate_temporary_password(target_user)
+            target_user.set_password(temp_password)
+            target_user.save(update_fields=['password'])
+            if target_user.pk == request.user.pk:
+                update_session_auth_hash(request, target_user)
+            else:
+                create_notification(
+                    recipient=target_user,
+                    actor=request.user,
+                    notification_type=NotificationType.PASSWORD_UPDATED,
+                    title='Temporary Recovery Password Issued',
+                    message='An administrator issued a temporary recovery password for your account.',
+                    link='/profile',
+                )
+            reset_url = _build_password_reset_url(target_user) if target_user.is_active else None
+            return Response(
+                {
+                    'detail': (
+                        f'Generated and applied temporary recovery password for '
+                        f'{target_user.full_name} ({target_user.email}).'
+                    ),
+                    'mode': mode,
+                    'temporary_password': temp_password,
+                    'reset_url': reset_url,
+                    'user_id': target_user.id,
+                    'email': target_user.email,
+                    'full_name': target_user.full_name,
+                    'role': target_user.role,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        reset_url = _build_password_reset_url(target_user)
+        email_sent = False
+        if send_email:
+            try:
+                _send_password_reset_email(target_user)
+                email_sent = True
+            except Exception:
+                logger.warning('Admin-triggered password reset email dispatch failed.')
+
+        return Response(
+            {
+                'detail': (
+                    f'Password reset link ready for {target_user.full_name} ({target_user.email}).'
+                ),
+                'mode': mode,
+                'reset_url': reset_url,
+                'email_sent': email_sent,
+                'user_id': target_user.id,
+                'email': target_user.email,
+                'full_name': target_user.full_name,
+                'role': target_user.role,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+def _active_students_queryset():
+    return (
+        StudentProfile.objects.select_related('user')
+        .filter(user__is_active=True, user__role=UserRole.STUDENT)
+        .order_by('user__last_name', 'user__first_name', 'student_id', 'id')
+    )
+
+
+def _build_student_current_team_map(student_profiles: list[StudentProfile]) -> dict[int, dict]:
+    """Bulk-resolve active non-disbanded Team summary per StudentProfile without N+1 queries."""
+    from apps.teams.models import TeamMembership, TeamStatus
+    from apps.teams.services import resolve_department_policy
+
+    if not student_profiles:
+        return {}
+    student_ids = [s.pk for s in student_profiles]
+    memberships = list(
+        TeamMembership.objects.select_related('team')
+        .filter(student_id__in=student_ids, is_active=True)
+        .exclude(team__status=TeamStatus.DISBANDED)
+    )
+    if not memberships:
+        return {}
+
+    team_ids = list({m.team_id for m in memberships})
+    counts_qs = (
+        TeamMembership.objects.filter(team_id__in=team_ids, is_active=True)
+        .values('team_id')
+        .annotate(total=Count('id'))
+    )
+    team_member_counts = {row['team_id']: row['total'] for row in counts_qs}
+    dept_max_cache: dict[str, int] = {}
+
+    result: dict[int, dict] = {}
+    for m in memberships:
+        team = m.team
+        if team.normalized_department not in dept_max_cache:
+            dept_max_cache[team.normalized_department] = resolve_department_policy(
+                team.department
+            ).max_team_size
+        result[m.student_id] = {
+            'id': team.id,
+            'name': team.name,
+            'status': team.status,
+            'role': m.role,
+            'member_count': team_member_counts.get(team.pk, 1),
+            'max_members': dept_max_cache[team.normalized_department],
+        }
+    return result
+
+
+class StudentDirectoryListView(APIView):
+    """
+    Lists active student profiles for authenticated users and supports
+    search by name, student ID, department, or research/project interests,
+    plus team availability filtering.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from apps.teams.models import TeamMembership, TeamStatus
+
+        base_qs = _active_students_queryset()
+        departments = sorted(
+            {
+                dept.strip()
+                for dept in base_qs.values_list('department', flat=True)
+                if dept and dept.strip()
+            }
+        )
+
+        queryset = base_qs
+        search = request.query_params.get('search', '').strip()
+        department = request.query_params.get('department', '').strip()
+        team_status = request.query_params.get('team_status', '').strip().lower()
+
+        if department:
+            queryset = queryset.filter(department__iexact=department)
+
+        if team_status in ('available', 'unassigned', 'no_team'):
+            teamed_ids = (
+                TeamMembership.objects.filter(is_active=True)
+                .exclude(team__status=TeamStatus.DISBANDED)
+                .values_list('student_id', flat=True)
+            )
+            queryset = queryset.exclude(pk__in=teamed_ids)
+        elif team_status in ('in_team', 'teamed'):
+            teamed_ids = (
+                TeamMembership.objects.filter(is_active=True)
+                .exclude(team__status=TeamStatus.DISBANDED)
+                .values_list('student_id', flat=True)
+            )
+            queryset = queryset.filter(pk__in=teamed_ids)
+
+        if search:
+            queryset = queryset.annotate(
+                full_name_text=Concat(
+                    'user__first_name',
+                    Value(' '),
+                    'user__last_name',
+                ),
+                interests_text=Cast('research_interests', output_field=TextField()),
+            ).filter(
+                Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+                | Q(full_name_text__icontains=search)
+                | Q(student_id__icontains=search)
+                | Q(department__icontains=search)
+                | Q(batch_or_semester__icontains=search)
+                | Q(interests_text__icontains=search)
+            )
+
+        students_list = list(queryset)
+        current_team_map = _build_student_current_team_map(students_list)
+
+        return Response(
+            {
+                'students': StudentDirectorySerializer(
+                    students_list,
+                    many=True,
+                    context={'current_team_map': current_team_map},
+                ).data,
+                'departments': departments,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class StudentDirectoryDetailView(APIView):
+    """Returns full directory profile details for a single active student."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk: int):
+        from apps.teams.models import InvitationStatus, TeamInvitation
+        from apps.teams.services import get_active_membership
+
+        profile = get_object_or_404(_active_students_queryset(), pk=pk)
+        current_team_map = _build_student_current_team_map([profile])
+
+        pending_invitation = None
+        if request.user.role == UserRole.STUDENT:
+            viewer_profile = StudentProfile.objects.filter(user=request.user).first()
+            if viewer_profile is not None and viewer_profile.pk != profile.pk:
+                viewer_membership = get_active_membership(viewer_profile)
+                if (
+                    viewer_membership is not None
+                    and viewer_membership.team.leader_id == viewer_profile.pk
+                ):
+                    inv = (
+                        TeamInvitation.objects.filter(
+                            team=viewer_membership.team,
+                            invitee=profile,
+                            status=InvitationStatus.PENDING,
+                        )
+                        .order_by('-created_at', '-id')
+                        .first()
+                    )
+                    if inv is not None:
+                        pending_invitation = {
+                            'id': inv.id,
+                            'team_id': inv.team_id,
+                            'status': inv.status,
+                            'message': inv.message,
+                            'created_at': inv.created_at,
+                        }
+
+        return Response(
+            {
+                'student': StudentDirectoryDetailSerializer(
+                    profile,
+                    context={
+                        'current_team_map': current_team_map,
+                        'pending_invitation': pending_invitation,
+                    },
+                ).data
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class NotificationListView(APIView):
+    """Lists recent in-app notifications and unread count for the authenticated user."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        qs = Notification.objects.select_related('actor').filter(recipient=request.user)
+        unread_count = qs.filter(is_read=False).count()
+        items = list(qs.order_by('-created_at', '-id')[:40])
+        return Response(
+            {
+                'notifications': NotificationSerializer(items, many=True).data,
+                'unread_count': unread_count,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class NotificationMarkReadView(APIView):
+    """Marks a single notification belonging to the current user as read."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk: int):
+        notification = get_object_or_404(
+            Notification.objects.select_related('actor'),
+            pk=pk,
+            recipient=request.user,
+        )
+        if not notification.is_read:
+            notification.is_read = True
+            notification.save(update_fields=['is_read'])
+        unread_count = Notification.objects.filter(
+            recipient=request.user,
+            is_read=False,
+        ).count()
+        return Response(
+            {
+                'notification': NotificationSerializer(notification).data,
+                'unread_count': unread_count,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class NotificationMarkAllReadView(APIView):
+    """Marks all unread notifications for the authenticated user as read."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        Notification.objects.filter(
+            recipient=request.user,
+            is_read=False,
+        ).update(is_read=True)
+        return Response({'unread_count': 0}, status=status.HTTP_200_OK)

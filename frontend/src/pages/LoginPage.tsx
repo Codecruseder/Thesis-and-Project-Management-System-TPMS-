@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { GraduationCapIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
 import { ROLE_DASHBOARD_PATHS } from '../types/auth'
 
@@ -42,12 +43,18 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-6 py-12">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div className="space-y-1 border-b border-slate-100 pb-4">
-          <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
+    <main className="mx-auto max-w-md px-4 py-12 sm:px-6">
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
+        <div className="space-y-2 border-b border-slate-100 pb-5">
+          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
+            <GraduationCapIcon className="h-5 w-5" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-charcoal">
+            Sign in to TPMS
+          </h1>
           <p className="text-sm text-slate-600">
-            Access your role-specific Thesis and Project Management System (TPMS) workspace.
+            Access your role-specific Thesis and Project Management System
+            workspace.
           </p>
         </div>
 
@@ -64,7 +71,7 @@ export function LoginPage() {
           <div>
             <label
               htmlFor="login-email"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-charcoal"
             >
               Email Address
             </label>
@@ -77,17 +84,25 @@ export function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@university.edu"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-charcoal"
+              >
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-university-600 hover:underline"
+              >
+                Forgot Password?
+              </Link>
+            </div>
             <input
               id="login-password"
               name="password"
@@ -96,14 +111,14 @@ export function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-charcoal focus:border-university-600 focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
@@ -113,7 +128,7 @@ export function LoginPage() {
           Are you a student?{' '}
           <Link
             to="/register"
-            className="font-medium text-indigo-600 hover:underline"
+            className="font-semibold text-university-600 hover:underline"
           >
             Create a student account
           </Link>

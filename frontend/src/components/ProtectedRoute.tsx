@@ -49,7 +49,7 @@ export function ProtectedRoute({
           <div className="pt-2">
             <Link
               to={ROLE_DASHBOARD_PATHS[user.role]}
-              className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+              className="inline-flex rounded-lg bg-university-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-university-700"
             >
               Go to your {ROLE_LABELS[user.role]} Dashboard
             </Link>

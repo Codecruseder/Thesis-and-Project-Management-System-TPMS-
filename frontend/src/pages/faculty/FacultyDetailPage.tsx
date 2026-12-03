@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchFacultyDetail } from '../../api/auth'
 import { ApiError } from '../../api/client'
+import { fetchMyProject } from '../../api/projects'
 import { DashboardLayout } from '../../components/DashboardLayout'
+import { ContactAndSocialCard } from '../../components/ContactAndSocialCard'
+import { UserAvatar } from '../../components/UserAvatar'
+import { FacultyAcademicSections } from '../../components/faculty/FacultyAcademicSections'
+import { FacultyQuotaBadge } from '../../components/projects/ProjectStatusBadge'
+import { QuotaProgressBar } from '../../components/projects/QuotaProgressBar'
+import { RequestSupervisionModal } from '../../components/projects/RequestSupervisionModal'
 import {
   ArrowLeftIcon,
   BookOpenIcon,
@@ -10,35 +17,40 @@ import {
   MailIcon,
   UsersIcon,
 } from '../../components/icons'
-import { FACULTY_NAV_ITEMS } from '../../constants/facultyNav'
-import { STUDENT_NAV_ITEMS } from '../../constants/studentNav'
+import { getNavItemsForRole } from '../../constants/navForRole'
 import { useAuth } from '../../context/useAuth'
 import type { FacultyDirectoryMember } from '../../types/auth'
-
-function getInitials(member: FacultyDirectoryMember): string {
-  const first = member.first_name?.[0] ?? ''
-  const last = member.last_name?.[0] ?? ''
-  return `${first}${last}`.toUpperCase() || member.email?.[0]?.toUpperCase() || 'F'
-}
+import type { ProjectDetail } from '../../types/project'
+import { formatDepartmentLabel, formatTitleCase } from '../../utils/profile'
 
 export function FacultyDetailPage() {
   const { user } = useAuth()
   const { id } = useParams<{ id: string }>()
   const numericId = Number(id)
-  const navItems = user?.role === 'FACULTY' ? FACULTY_NAV_ITEMS : STUDENT_NAV_ITEMS
+  const navItems = getNavItemsForRole(user?.role)
+  const isStudent = user?.role === 'STUDENT'
 
   const [faculty, setFaculty] = useState<FacultyDirectoryMember | null>(null)
+  const [myProject, setMyProject] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showRequestModal, setShowRequestModal] = useState(false)
+  const [requestSuccess, setRequestSuccess] = useState<string | null>(null)
 
   useEffect(() => {
     if (!Number.isInteger(numericId) || numericId <= 0) {
       return
     }
     const controller = new AbortController()
-    fetchFacultyDetail(numericId, controller.signal)
-      .then((member) => {
+    Promise.all([
+      fetchFacultyDetail(numericId, controller.signal),
+      isStudent
+        ? fetchMyProject(controller.signal).catch(() => null)
+        : Promise.resolve(null),
+    ])
+      .then(([member, projRes]) => {
         setFaculty(member)
+        setMyProject(projRes?.project ?? null)
         setError(null)
       })
       .catch((err: unknown) => {
@@ -62,9 +74,43 @@ export function FacultyDetailPage() {
       })
 
     return () => controller.abort()
-  }, [numericId])
+  }, [isStudent, numericId])
 
   const invalidId = !Number.isInteger(numericId) || numericId <= 0
+  const facultyOpenSlots =
+    faculty?.available_slots ?? faculty?.max_supervision_quota ?? 5
+  const isTeamLeader = Boolean(
+    myProject?.team.members.some(
+      (m) => m.role === 'LEADER' && m.student.user_id === user?.id,
+    ),
+  )
+  const existingOpenRequest =
+    myProject?.supervision_requests.find(
+      (r) =>
+        r.faculty.id === faculty?.id &&
+        (r.status === 'PENDING_FACULTY' || r.status === 'FACULTY_ACCEPTED'),
+    ) ?? null
+
+  let supervisionPrompt = ''
+  let canRequestSupervision = false
+  if (!isStudent) {
+    supervisionPrompt = 'Sign in as a Student Team Leader to submit a supervision request.'
+  } else if (!myProject) {
+    supervisionPrompt =
+      'Form a team and initialize a Capstone or Thesis Project under My Team before requesting supervision.'
+  } else if (myProject.active_assignment) {
+    supervisionPrompt = `Your project "${myProject.title}" already has assigned supervisor ${myProject.active_assignment.faculty.full_name}.`
+  } else if (!isTeamLeader) {
+    supervisionPrompt =
+      'Only your Team Leader can send formal supervision requests for your initialized project.'
+  } else if (existingOpenRequest) {
+    supervisionPrompt = `Supervision request already submitted (${existingOpenRequest.status_display}).`
+  } else if (facultyOpenSlots <= 0) {
+    supervisionPrompt = `${faculty?.full_name ?? 'This faculty member'} currently has 0 open supervision slots.`
+  } else {
+    supervisionPrompt = `Submit a supervision request for "${myProject.title}" (${myProject.project_type_display}).`
+    canRequestSupervision = true
+  }
 
   return (
     <DashboardLayout
@@ -121,22 +167,40 @@ export function FacultyDetailPage() {
         {!invalidId && !loading && !error && faculty && (
           <div className="space-y-6">
             {/* Hero Profile Card */}
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
-              <div className="bg-gradient-to-r from-navy-950 via-navy-900 to-university-600 px-6 py-8 text-white sm:px-8">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-bold text-white ring-1 ring-white/25">
-                    {getInitials(faculty)}
-                  </span>
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-university-50">
-                      {faculty.designation || 'Faculty Member'}
-                    </p>
-                    <h2 className="text-2xl font-bold text-white sm:text-3xl">
+            <section
+              data-card-tier="parent"
+              className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white"
+            >
+              <div className="hero-banner-cobalt px-6 py-8 text-white sm:px-8 sm:py-9">
+                <div className="flex flex-col-reverse gap-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-2">
+                    <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-university-50 uppercase ring-1 ring-white/20">
+                      {formatTitleCase(faculty.designation) || 'Faculty Member'}
+                    </span>
+                    <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
                       {faculty.full_name}
                     </h2>
-                    <p className="text-sm text-white/85">
-                      {faculty.department || 'Department not specified'}
+                    <p className="flex items-center gap-2 text-sm text-white/90">
+                      <BuildingIcon className="h-4 w-4 shrink-0 text-university-100" />
+                      <span>
+                        {formatDepartmentLabel(faculty.department) ||
+                          'Department not specified'}
+                      </span>
                     </p>
+                  </div>
+
+                  <div className="flex justify-start sm:justify-end">
+                    <UserAvatar
+                      src={faculty.profile_picture}
+                      firstName={faculty.first_name}
+                      lastName={faculty.last_name}
+                      fullName={faculty.full_name}
+                      email={faculty.email}
+                      size="2xl"
+                      shape="rounded"
+                      tone="soft"
+                      className="border-4 border-white/90 shadow-lg"
+                    />
                   </div>
                 </div>
               </div>
@@ -167,47 +231,64 @@ export function FacultyDetailPage() {
                 </div>
               </div>
 
-              <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-12">
-                {/* Biography */}
-                <div className="space-y-3 lg:col-span-7">
+              <div className="space-y-4 p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="text-base font-semibold text-charcoal">
                     Academic Biography
                   </h3>
-                  {faculty.biography ? (
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                      {faculty.biography}
-                    </p>
-                  ) : (
-                    <p className="rounded-lg border border-dashed border-slate-200 bg-cool-grey/60 p-4 text-sm text-slate-500">
-                      This faculty member has not added a biography yet.
-                    </p>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    <FacultyQuotaBadge
+                      availableSlots={faculty.available_slots}
+                      maxQuota={faculty.max_supervision_quota}
+                      confirmedLoad={faculty.confirmed_load}
+                      reservedLoad={faculty.reserved_load}
+                      usedSlots={faculty.used_slots}
+                      showBreakdown
+                    />
+                    <span className="rounded-lg bg-university-50 px-3 py-1 text-university-700 tabular-nums">
+                      {faculty.completed_theses_count ?? 0} Completed Theses
+                    </span>
+                    <span className="rounded-lg bg-emerald-50 px-3 py-1 text-emerald-700 tabular-nums">
+                      {faculty.supervised_students_count ?? 0} Students Supervised
+                    </span>
+                  </div>
                 </div>
-
-                {/* Research Interests */}
-                <div className="space-y-3 lg:col-span-5">
-                  <h3 className="text-base font-semibold text-charcoal">
-                    Research Interests
-                  </h3>
-                  {faculty.research_interests.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {faculty.research_interests.map((interest) => (
-                        <span
-                          key={interest}
-                          className="rounded-lg bg-university-50 px-3 py-1.5 text-xs font-semibold text-university-600"
-                        >
-                          {interest}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="rounded-lg border border-dashed border-slate-200 bg-cool-grey/60 p-4 text-sm text-slate-500">
-                      No research interests listed yet.
-                    </p>
-                  )}
+                <div className="rounded-xl border border-slate-200/75 bg-slate-50/75 px-4 py-3 ring-1 ring-slate-900/5">
+                  <QuotaProgressBar
+                    confirmed={faculty.confirmed_load ?? 0}
+                    reserved={faculty.reserved_load ?? 0}
+                    max={faculty.max_supervision_quota ?? 5}
+                    showLegend
+                  />
                 </div>
+                {faculty.biography ? (
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                    {faculty.biography}
+                  </p>
+                ) : (
+                  <p className="rounded-lg border border-dashed border-slate-200 bg-cool-grey/60 p-4 text-sm text-slate-500">
+                    This faculty member has not added a biography yet.
+                  </p>
+                )}
               </div>
             </section>
+
+            {/* Direct Contact (WhatsApp & Social Links) */}
+            <ContactAndSocialCard
+              email={faculty.email}
+              whatsappNumber={faculty.whatsapp_number}
+              socialLinks={faculty.social_links}
+              editHref={user?.id === faculty.user_id ? '/profile/edit' : undefined}
+            />
+
+            {/* Research Interests (top-down boxed list), Education, Achievements & Verified Certificates */}
+            <FacultyAcademicSections
+              researchInterests={faculty.research_interests ?? []}
+              achievements={faculty.achievements ?? []}
+              education={faculty.education ?? []}
+              verifiedCertificates={faculty.verified_certificates ?? []}
+              editHref={user?.id === faculty.user_id ? '/profile/edit' : undefined}
+            />
 
             {/* Open Research Opportunities */}
             <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-8">
@@ -285,29 +366,80 @@ export function FacultyDetailPage() {
               )}
             </section>
 
-            {/* Supervision Request Upcoming Notice */}
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div>
-                <h3 className="text-sm font-semibold text-charcoal">
-                  Request Academic Supervision
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Supervision requests will be unlocked in an upcoming phase
-                  once student team formation is active.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-500"
-              >
-                Supervision Requests Upcoming
-              </button>
-            </section>
+            {/* Supervision Request Action Card (Student Team Leaders only) */}
+            {isStudent && (
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold text-charcoal">
+                      Request Academic Supervision
+                    </h3>
+                    <FacultyQuotaBadge
+                      availableSlots={faculty.available_slots}
+                      maxQuota={faculty.max_supervision_quota}
+                      confirmedLoad={faculty.confirmed_load}
+                      reservedLoad={faculty.reserved_load}
+                      usedSlots={faculty.used_slots}
+                      showBreakdown
+                    />
+                  </div>
+                  <p className="text-xs text-slate-600">{supervisionPrompt}</p>
+                  {requestSuccess && (
+                    <p
+                      role="status"
+                      className="pt-1 text-xs font-semibold text-emerald-700"
+                    >
+                      {requestSuccess}
+                    </p>
+                  )}
+                  {!myProject && (
+                    <Link
+                      to="/team"
+                      className="inline-block pt-1 text-xs font-semibold text-university-600 hover:underline"
+                    >
+                      Go to My Team &rarr;
+                    </Link>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!canRequestSupervision}
+                  title={!canRequestSupervision ? supervisionPrompt : undefined}
+                  onClick={() => {
+                    setRequestSuccess(null)
+                    setShowRequestModal(true)
+                  }}
+                  className={
+                    canRequestSupervision
+                      ? 'cursor-pointer rounded-xl bg-university-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700'
+                      : 'cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-500'
+                  }
+                >
+                  {existingOpenRequest
+                    ? existingOpenRequest.status_display
+                    : 'Request Supervision'}
+                </button>
+              </section>
+            )}
           </div>
         )}
       </div>
+
+      {showRequestModal && faculty && myProject && (
+        <RequestSupervisionModal
+          project={myProject}
+          faculty={faculty}
+          onClose={() => setShowRequestModal(false)}
+          onSubmitted={({ project }) => {
+            setMyProject(project)
+            setShowRequestModal(false)
+            setRequestSuccess(
+              `Supervision request sent to ${faculty.full_name} for "${project.title}".`,
+            )
+          }}
+        />
+      )}
     </DashboardLayout>
   )
 }

@@ -2,22 +2,22 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchFacultyDirectory } from '../../api/auth'
 import { DashboardLayout } from '../../components/DashboardLayout'
+import { UserAvatar } from '../../components/UserAvatar'
+import { FacultyQuotaBadge } from '../../components/projects/ProjectStatusBadge'
+import { QuotaProgressBar } from '../../components/projects/QuotaProgressBar'
 import {
   BuildingIcon,
   SearchIcon,
   UsersIcon,
   XIcon,
 } from '../../components/icons'
-import { STUDENT_NAV_ITEMS } from '../../constants/studentNav'
+import { getNavItemsForRole } from '../../constants/navForRole'
+import { useAuth } from '../../context/useAuth'
 import type { FacultyDirectoryMember } from '../../types/auth'
-
-function getInitials(member: FacultyDirectoryMember): string {
-  const first = member.first_name?.[0] ?? ''
-  const last = member.last_name?.[0] ?? ''
-  return `${first}${last}`.toUpperCase() || member.email?.[0]?.toUpperCase() || 'F'
-}
+import { formatDepartmentLabel, formatTitleCase } from '../../utils/profile'
 
 export function FacultyDirectoryPage() {
+  const { user } = useAuth()
   const [searchInput, setSearchInput] = useState('')
   const [activeSearch, setActiveSearch] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
@@ -110,7 +110,7 @@ export function FacultyDirectoryPage() {
     <DashboardLayout
       pageTitle="Faculty Directory"
       breadcrumb="Browse Faculty"
-      navItems={STUDENT_NAV_ITEMS}
+      navItems={getNavItemsForRole(user?.role)}
     >
       <div className="space-y-6">
         {/* Directory Header & Search Bar */}
@@ -124,9 +124,8 @@ export function FacultyDirectoryPage() {
                 Discover Faculty Members
               </h2>
               <p className="max-w-2xl text-sm text-slate-600">
-                Browse active faculty profiles and search by faculty name or
-                research interest to find potential thesis and capstone
-                supervisors.
+                Browse active faculty profiles by name, research interest, or
+                department to connect with colleagues and thesis supervisors.
               </p>
             </div>
 
@@ -293,26 +292,53 @@ export function FacultyDirectoryPage() {
                 >
                   <div>
                     <div className="flex items-start gap-3.5">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy-950 text-sm font-bold text-white">
-                        {getInitials(member)}
-                      </span>
+                      <UserAvatar
+                        src={member.profile_picture}
+                        firstName={member.first_name}
+                        lastName={member.last_name}
+                        fullName={member.full_name}
+                        email={member.email}
+                        size="md"
+                        shape="circle"
+                        tone="navy"
+                      />
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-base font-bold text-charcoal">
-                          {member.full_name}
-                        </h3>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <h3 className="truncate text-base font-bold text-charcoal">
+                            {member.full_name}
+                          </h3>
+                          <FacultyQuotaBadge
+                            availableSlots={member.available_slots}
+                            maxQuota={member.max_supervision_quota}
+                            confirmedLoad={member.confirmed_load}
+                            reservedLoad={member.reserved_load}
+                            usedSlots={member.used_slots}
+                          />
+                        </div>
                         <p className="truncate text-xs font-semibold text-university-600">
-                          {member.designation || 'Faculty Member'}
+                          {formatTitleCase(member.designation) || 'Faculty Member'}
                         </p>
                         <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500">
                           <BuildingIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                           <span className="truncate">
-                            {member.department || 'Department not specified'}
+                            {formatDepartmentLabel(member.department) ||
+                              'Department not specified'}
                           </span>
                         </p>
                       </div>
                     </div>
 
-                    <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                    <div className="mt-3.5 rounded-lg border border-slate-200/70 bg-slate-50/75 px-3 py-2 ring-1 ring-slate-900/5">
+                      <QuotaProgressBar
+                        confirmed={member.confirmed_load ?? 0}
+                        reserved={member.reserved_load ?? 0}
+                        max={member.max_supervision_quota ?? 5}
+                        compact
+                        showLegend
+                      />
+                    </div>
+
+                    <p className="mt-3.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
                       {member.biography
                         ? member.biography
                         : 'No biography provided yet.'}

@@ -7,7 +7,11 @@ import {
   DeactivateConfirmModal,
   EditFacultyModal,
 } from '../../components/faculty/FacultyModals'
-import { SearchIcon, UsersIcon, XIcon } from '../../components/icons'
+import {
+  UserPasswordModal,
+  type PasswordTargetUser,
+} from '../../components/admin/UserPasswordModal'
+import { LockIcon, SearchIcon, UsersIcon, XIcon } from '../../components/icons'
 import { getStaffNavItems } from '../../constants/staffNav'
 import { useAuth } from '../../context/useAuth'
 import type { ManagedFacultyMember } from '../../types/auth'
@@ -35,6 +39,8 @@ export function FacultyManagementPage() {
   const [editingMember, setEditingMember] = useState<ManagedFacultyMember | null>(null)
   const [deactivatingMember, setDeactivatingMember] =
     useState<ManagedFacultyMember | null>(null)
+  const [passwordTarget, setPasswordTarget] =
+    useState<PasswordTargetUser | null>(null)
   const [reactivatingId, setReactivatingId] = useState<number | null>(null)
 
   useEffect(() => {
@@ -409,6 +415,26 @@ export function FacultyManagementPage() {
                             Edit
                           </button>
 
+                          {staffRole === 'ADMIN' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSuccessMessage(null)
+                                setPasswordTarget({
+                                  userId: member.user_id,
+                                  fullName: member.full_name,
+                                  email: member.email,
+                                  roleLabel: 'Faculty',
+                                  isActive: member.is_active,
+                                })
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-university-200 bg-university-50 px-3 py-1.5 text-xs font-semibold text-university-700 transition hover:bg-university-100"
+                            >
+                              <LockIcon className="h-3.5 w-3.5" />
+                              Password
+                            </button>
+                          )}
+
                           {member.is_active ? (
                             <button
                               type="button"
@@ -490,6 +516,24 @@ export function FacultyManagementPage() {
                     >
                       Edit
                     </button>
+                    {staffRole === 'ADMIN' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSuccessMessage(null)
+                          setPasswordTarget({
+                            userId: member.user_id,
+                            fullName: member.full_name,
+                            email: member.email,
+                            roleLabel: 'Faculty',
+                            isActive: member.is_active,
+                          })
+                        }}
+                        className="flex-1 cursor-pointer rounded-lg border border-university-200 bg-university-50 px-3 py-1.5 text-xs font-semibold text-university-700"
+                      >
+                        Password
+                      </button>
+                    )}
                     {member.is_active ? (
                       <button
                         type="button"
@@ -562,6 +606,16 @@ export function FacultyManagementPage() {
               `Deactivated ${updated.full_name}. Their records remain preserved.`,
             )
             triggerReload()
+          }}
+        />
+      )}
+
+      {passwordTarget && (
+        <UserPasswordModal
+          target={passwordTarget}
+          onClose={() => setPasswordTarget(null)}
+          onCompleted={(res) => {
+            setSuccessMessage(res.detail)
           }}
         />
       )}

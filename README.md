@@ -112,6 +112,17 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 
 Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` in `backend/.env` to match your local PostgreSQL setup.
 
+### Configure email & password reset links
+
+- **Local development:** Leave `EMAIL_HOST` empty in `backend/.env`. Django automatically uses `django.core.mail.backends.console.EmailBackend`, printing password reset emails cleanly in the backend server terminal.
+- **Production SMTP:** Configure these environment variables in `backend/.env` (or your hosting environment):
+  - `FRONTEND_URL` — Public frontend origin used to build reset links (for example, `https://tpms.university.edu`).
+  - `PASSWORD_RESET_TIMEOUT` — Reset link expiration window in seconds (defaults to `3600`, or 1 hour).
+  - `EMAIL_HOST` — SMTP server hostname (setting this enables `django.core.mail.backends.smtp.EmailBackend` automatically unless `EMAIL_BACKEND` overrides it).
+  - `EMAIL_PORT` — SMTP port (typically `587` with `EMAIL_USE_TLS=True`, or `465` with `EMAIL_USE_SSL=True`).
+  - `EMAIL_HOST_USER` & `EMAIL_HOST_PASSWORD` — SMTP authentication credentials (never hardcode or commit credentials).
+  - `DEFAULT_FROM_EMAIL` — Sender address (for example, `TPMS Support <no-reply@university.edu>`).
+
 ### Apply initial migrations and start the API server
 
 ```bash

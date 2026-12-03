@@ -1,55 +1,71 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchRoleDashboard } from '../../api/auth'
+import { NOTIFICATIONS_REFRESH_EVENT, fetchRoleDashboard } from '../../api/auth'
+import { fetchMyProject } from '../../api/projects'
+import { fetchMyTeam } from '../../api/teams'
 import { DashboardLayout } from '../../components/DashboardLayout'
+import { StudentSubmissionActivityCard } from '../../components/StudentSubmissionActivityCard'
+import { UserAvatar } from '../../components/UserAvatar'
+import { CapstoneJourneyStepper } from '../../components/projects/CapstoneJourneyStepper'
+import { QuotaProgressBar } from '../../components/projects/QuotaProgressBar'
+import { TeamProjectSummaryCard } from '../../components/projects/TeamProjectSummaryCard'
 import {
+  ArrowRightIcon,
   BookOpenIcon,
   CalendarIcon,
   CheckCircleIcon,
-  ClipboardCheckIcon,
   ClockIcon,
   FileTextIcon,
-  MessageSquareIcon,
+  MailIcon,
+  ShieldCheckIcon,
   TrendingUpIcon,
   UserCheckIcon,
   UsersIcon,
 } from '../../components/icons'
+import { TeamStatusBadge } from '../../components/teams/TeamStatusBadge'
 import { STUDENT_NAV_ITEMS } from '../../constants/studentNav'
 import { useAuth } from '../../context/useAuth'
 import type { RoleDashboardResponse } from '../../types/auth'
+import type { ProjectDetail } from '../../types/project'
+import type { MyTeamResponse } from '../../types/team'
+import {
+  formatDepartmentLabel,
+  getUserProfilePicture,
+} from '../../utils/profile'
 
 const QUICK_ACTIONS = [
   {
+    id: 'manage-team',
+    title: 'Manage Team',
+    description:
+      'Create a capstone group, invite peers, or review team invitations.',
+    to: '/team',
+    icon: <UsersIcon className="h-5 w-5" />,
+  },
+  {
     id: 'browse-faculty',
     title: 'Browse Faculty',
-    description: 'Search faculty advisors by name, department, and research interests.',
+    description:
+      'Search faculty advisors by name, department, and research interests.',
     to: '/faculty',
     icon: <BookOpenIcon className="h-5 w-5" />,
   },
   {
     id: 'explore-research',
     title: 'Explore Research Opportunities',
-    description: 'Browse open faculty thesis topics, skills, and team capacities.',
+    description:
+      'Browse open faculty thesis topics, required skills, and team capacities.',
     to: '/opportunities',
-    icon: <GraduationCapBadgeIcon />,
-  },
-  {
-    id: 'manage-team',
-    title: 'Manage Team',
-    description: 'Create a capstone group or respond to peer invitations.',
-    icon: <UsersIcon className="h-5 w-5" />,
+    icon: <TrendingUpIcon className="h-5 w-5" />,
   },
   {
     id: 'submit-proposal',
-    title: 'Submit Proposal',
+    title: 'Submit Proposal & Milestones',
     description: 'Upload project proposals and milestone deliverables.',
+    to: '/submissions',
     icon: <FileTextIcon className="h-5 w-5" />,
   },
 ]
-
-function GraduationCapBadgeIcon() {
-  return <TrendingUpIcon className="h-5 w-5" />
-}
 
 function formatDate(isoString: string | undefined): string {
   if (!isoString) return '—'
@@ -66,17 +82,29 @@ export function StudentDashboard() {
 
   const [dashboardData, setDashboardData] =
     useState<RoleDashboardResponse | null>(null)
+  const [teamData, setTeamData] = useState<MyTeamResponse | null>(null)
+  const [activeProject, setActiveProject] = useState<ProjectDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let active = true
-    fetchRoleDashboard('STUDENT')
-      .then((data) => {
-        if (active) setDashboardData(data)
+    const controller = new AbortController()
+
+    Promise.all([
+      fetchRoleDashboard('STUDENT'),
+      fetchMyTeam(controller.signal).catch(() => null),
+      fetchMyProject(controller.signal).catch(() => null),
+    ])
+      .then(([dash, team, proj]) => {
+        if (controller.signal.aborted) return
+        setDashboardData(dash)
+        if (team) {
+          setTeamData(team)
+        }
+        setActiveProject(proj?.project ?? null)
       })
       .catch((err: unknown) => {
-        if (!active) return
+        if (controller.signal.aborted) return
         setError(
           err instanceof Error
             ? err.message
@@ -84,84 +112,253 @@ export function StudentDashboard() {
         )
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       })
 
+    const handleRefresh = () => {
+      Promise.all([
+        fetchMyTeam().catch(() => null),
+        fetchMyProject().catch(() => null),
+      ])
+        .then(([team, proj]) => {
+          if (team) setTeamData(team)
+          setActiveProject(proj?.project ?? null)
+        })
+        .catch(() => {})
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+    window.addEventListener('focus', handleRefresh)
+
     return () => {
-      active = false
+      controller.abort()
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+      window.removeEventListener('focus', handleRefresh)
     }
   }, [])
+
+  const activeTeam = teamData?.team ?? null
+  const pendingInviteCount = teamData?.incoming_invitations.length ?? 0
+  const deptPolicy = teamData?.department_policy
+  const isTeamFormed = activeTeam?.status === 'FORMED'
+  const hasAssignedSupervisor = Boolean(activeProject?.active_assignment)
+  const milestonesCompleted = Boolean(
+    activeProject &&
+      [
+        'FINAL_SUBMITTED',
+        'DEFENSE_SCHEDULED',
+        'DEFENSE_EVALUATION',
+        'COMPLETED',
+      ].includes(activeProject.status),
+  )
+  const milestonesInProgress = Boolean(
+    hasAssignedSupervisor ||
+      (activeProject &&
+        ['PROPOSAL_SUBMITTED', 'PROPOSAL_REVISION', 'IN_PROGRESS'].includes(
+          activeProject.status,
+        )),
+  )
+  const completedStages =
+    activeProject?.status === 'COMPLETED'
+      ? 5
+      : milestonesCompleted
+        ? 4
+        : hasAssignedSupervisor
+          ? 3
+          : isTeamFormed
+            ? 2
+            : 1
 
   const stats = [
     {
       label: 'Team Status',
-      value: 'Not Formed',
-      helper: 'Team formation module upcoming',
+      value: loading
+        ? 'Checking...'
+        : activeTeam
+          ? activeTeam.status_display
+          : 'Not in Team',
+      badge: activeTeam
+        ? `${activeTeam.members.length}/${activeTeam.department_policy.max_team_size} Members`
+        : 'Action Ready',
+      helper: activeTeam
+        ? `${activeTeam.name} (${activeTeam.members.length}/${activeTeam.department_policy.max_team_size})`
+        : deptPolicy
+          ? `${formatDepartmentLabel(deptPolicy.department)}: ${deptPolicy.min_team_size}–${deptPolicy.max_team_size} members`
+          : 'Create or join a team',
+      to: '/team',
+      linkLabel: activeTeam ? 'Manage Team' : 'Form Team',
       icon: <UsersIcon className="h-5 w-5 text-university-600" />,
     },
     {
-      label: 'Supervisor Status',
-      value: 'Unassigned',
-      helper: 'Faculty discovery module upcoming',
+      label: 'Team Invitations',
+      value: loading ? '—' : String(pendingInviteCount),
+      badge: pendingInviteCount > 0 ? 'Pending' : 'Up to Date',
+      helper:
+        pendingInviteCount > 0
+          ? `${pendingInviteCount} pending response`
+          : 'No pending invites',
+      to: '/team',
+      linkLabel: 'View Invites',
+      icon: <MailIcon className="h-5 w-5 text-university-600" />,
+    },
+    {
+      label: 'Supervisor Discovery',
+      value: activeProject?.supervision_state === 'CONFIRMED'
+        ? 'Assigned'
+        : activeProject?.supervision_state === 'PENDING_COORDINATOR'
+          ? 'Awaiting Coordinator'
+          : activeProject?.supervision_state === 'PENDING_FACULTY'
+            ? 'Pending Faculty'
+            : activeProject
+              ? activeProject.status_display
+              : isTeamFormed
+                ? 'Ready'
+                : 'Open',
+      badge:
+        activeProject?.supervision_state === 'CONFIRMED'
+          ? 'Confirmed'
+          : activeProject?.supervision_state === 'PENDING_COORDINATOR'
+            ? 'Reserved'
+            : 'Available',
+      helper: activeProject?.supervisor
+        ? `Advisor: ${activeProject.supervisor.full_name}`
+        : activeProject
+          ? `${activeProject.supervision_requests.length} active request(s)`
+          : 'Explore advisors & topics',
+      to: activeProject ? '/team' : '/faculty',
+      linkLabel: activeProject ? 'Manage Project' : 'Browse Faculty',
       icon: <UserCheckIcon className="h-5 w-5 text-university-600" />,
     },
     {
-      label: 'Project Progress',
-      value: 'Not Started',
-      helper: 'Profile verified · milestones upcoming',
+      label: 'Academic Journey',
+      value: `Stage ${completedStages} of 5`,
+      badge: hasAssignedSupervisor
+        ? 'Supervisor Assigned'
+        : activeProject?.supervision_state === 'PENDING_COORDINATOR'
+          ? 'Awaiting Coordinator'
+          : activeProject
+            ? activeProject.status_display
+            : isTeamFormed
+              ? 'Team Ready'
+              : 'In Progress',
+      helper: hasAssignedSupervisor
+        ? `Advisor: ${activeProject?.active_assignment?.faculty.full_name}`
+        : activeProject?.supervision_state === 'PENDING_COORDINATOR' &&
+            activeProject?.supervisor
+          ? `Accepted by ${activeProject.supervisor.full_name}`
+          : activeProject
+            ? activeProject.title
+            : isTeamFormed
+              ? 'Ready to initialize project'
+              : activeTeam
+                ? `Need ${activeTeam.department_policy.missing_for_formation} more member(s)`
+                : 'Complete team formation',
       icon: <TrendingUpIcon className="h-5 w-5 text-university-600" />,
     },
-    {
-      label: 'Pending Submissions',
-      value: '0',
-      helper: 'No active submission windows',
-      icon: <ClipboardCheckIcon className="h-5 w-5 text-university-600" />,
-    },
   ]
+
+  const teamStageStatus = isTeamFormed
+    ? ('completed' as const)
+    : activeTeam
+      ? ('in_progress' as const)
+      : ('active' as const)
 
   const lifecycleStages = [
     {
       title: 'Account & Academic Profile Setup',
       detail: profile
-        ? `Registered as ${profile.student_id} (${profile.department})`
+        ? `Verified as ${profile.student_id} (${profile.department})`
         : 'Student account active',
       status: 'completed' as const,
+      to: '/profile',
     },
     {
-      title:
-        dashboardData?.upcoming_modules[0] ??
-        'Capstone team creation & invitations',
-      detail: 'Form a student team once the team module is enabled.',
-      status: 'upcoming' as const,
+      title: 'Capstone Team Formation & Invitations',
+      detail: activeTeam
+        ? isTeamFormed
+          ? `Team "${activeTeam.name}" is FORMED with ${activeTeam.members.length} confirmed members.`
+          : `Team "${activeTeam.name}" is in DRAFT (${activeTeam.members.length}/${activeTeam.department_policy.min_team_size} minimum members).`
+        : pendingInviteCount > 0
+          ? `You have ${pendingInviteCount} pending invitation(s) or can create a new team.`
+          : 'Create a team or accept an invitation from classmates in your department.',
+      status: teamStageStatus,
+      to: '/team',
     },
     {
-      title:
-        dashboardData?.upcoming_modules[1] ??
-        'Faculty advisor discovery & supervision requests',
-      detail: 'Browse faculty profiles and send a supervision request.',
-      status: 'upcoming' as const,
+      title: 'Faculty Advisor Discovery & Supervision Requests',
+      detail: activeProject?.active_assignment
+        ? `Assigned supervisor: ${activeProject.active_assignment.faculty.full_name} (confirmed by ${activeProject.active_assignment.confirmed_by_name}).`
+        : activeProject?.supervision_state === 'PENDING_COORDINATOR' &&
+            activeProject.supervisor
+          ? `${activeProject.supervisor.full_name} accepted your supervision for "${activeProject.title}". Awaiting department coordinator confirmation.`
+          : activeProject
+            ? `Project "${activeProject.title}" (${activeProject.status_display}) · ${activeProject.supervision_requests.length} supervision request(s) tracked.`
+            : isTeamFormed
+              ? 'Your team is FORMED. Initialize your Project in My Team and send a supervision request to faculty.'
+              : 'Explore faculty profiles and open opportunities while forming your team.',
+      status: hasAssignedSupervisor
+        ? ('completed' as const)
+        : activeProject || isTeamFormed
+          ? ('in_progress' as const)
+          : ('upcoming' as const),
+      to: activeProject ? '/team' : '/faculty',
     },
     {
-      title:
-        dashboardData?.upcoming_modules[2] ??
-        'Proposal & milestone document submissions',
-      detail: 'Submit proposals, progress reports, and final thesis files.',
-      status: 'upcoming' as const,
+      title: 'Proposal & Milestone Submissions',
+      detail: milestonesCompleted
+        ? `Final deliverable submitted (${activeProject?.status_display}). Ready for defense scheduling.`
+        : milestonesInProgress && activeProject
+          ? `Project status: ${activeProject.status_display}. Upload immutable milestone versions and review supervisor feedback.`
+          : 'Submit proposals, progress reports, and final thesis files once a supervisor is confirmed.',
+      status: milestonesCompleted
+        ? ('completed' as const)
+        : milestonesInProgress
+          ? ('in_progress' as const)
+          : ('upcoming' as const),
+      to: '/submissions',
     },
     {
       title: 'Defense Panel Scheduling & Evaluation',
-      detail: 'Present your completed work to the assigned defense panel.',
-      status: 'upcoming' as const,
+      detail:
+        activeProject?.status === 'COMPLETED'
+          ? 'Defense finalized and semester grades published.'
+          : activeProject?.status === 'DEFENSE_EVALUATION'
+            ? 'Defense panel evaluation is underway.'
+            : activeProject?.status === 'DEFENSE_SCHEDULED'
+              ? 'Defense scheduled — view date, venue/link, and assigned panelists.'
+              : 'Present your completed work to the assigned defense panel.',
+      status:
+        activeProject?.status === 'COMPLETED'
+          ? ('completed' as const)
+          : activeProject &&
+              ['DEFENSE_SCHEDULED', 'DEFENSE_EVALUATION'].includes(
+                activeProject.status,
+              )
+            ? ('in_progress' as const)
+            : ('upcoming' as const),
+      to: '/defense-schedule',
     },
   ]
 
   const recentActivity = [
+    ...(activeTeam
+      ? [
+          {
+            id: 'active-team',
+            title: `Team "${activeTeam.name}" (${activeTeam.status_display})`,
+            meta: `${activeTeam.members.length} confirmed ${
+              activeTeam.members.length === 1 ? 'member' : 'members'
+            } · ${activeTeam.department}`,
+          },
+        ]
+      : []),
     ...(dashboardData
       ? [
           {
             id: 'rbac',
-            title: `Session verified (${dashboardData.role})`,
-            meta: 'Active session authenticated with Django backend',
+            title: `Workspace verified (${dashboardData.role})`,
+            meta: 'Authenticated student session active',
           },
         ]
       : []),
@@ -193,52 +390,61 @@ export function StudentDashboard() {
     >
       <div className="space-y-6">
         {/* Welcome Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-university-600 p-6 text-white shadow-sm sm:p-8">
-          {/* Subtle decorative geometry */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-12 -right-12 h-48 w-48 rounded-full bg-white/5"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-12 -bottom-16 h-40 w-40 rounded-full border border-white/10"
-          />
+        <section className="hero-banner-cobalt overflow-hidden rounded-2xl p-6 text-white sm:p-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <UserAvatar
+                src={getUserProfilePicture(user)}
+                firstName={user?.first_name}
+                lastName={user?.last_name}
+                email={user?.email}
+                size="lg"
+                shape="rounded"
+                tone="soft"
+                className="border-2 border-white/80 shadow-md"
+              />
+              <div className="space-y-2">
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-university-50 ring-1 ring-white/15">
+                  <span>Student Workspace</span>
+                  {profile?.batch_or_semester && (
+                    <>
+                      <span aria-hidden="true">&middot;</span>
+                      <span>{profile.batch_or_semester}</span>
+                    </>
+                  )}
+                </div>
 
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-university-50">
-                <span>Student Workspace</span>
-                {profile?.batch_or_semester && (
-                  <>
-                    <span aria-hidden="true">&middot;</span>
-                    <span>{profile.batch_or_semester}</span>
-                  </>
-                )}
+                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                  Welcome back, {user?.first_name} {user?.last_name}
+                </h2>
+
+                <p className="max-w-2xl text-sm leading-relaxed text-white/85">
+                  {profile
+                    ? `${formatDepartmentLabel(profile.department)} · Student ID ${profile.student_id}. Manage your capstone team, review invitations, and explore faculty research topics.`
+                    : 'Manage your academic profile, team formation, and faculty discovery.'}
+                </p>
               </div>
-
-              <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Welcome back, {user?.first_name} {user?.last_name}
-              </h2>
-
-              <p className="max-w-2xl text-sm leading-relaxed text-white/85">
-                {profile
-                  ? `${profile.department} · Student ID ${profile.student_id}. Manage your academic profile and prepare for upcoming capstone team, supervision, and submission milestones.`
-                  : 'Manage your academic profile and track upcoming capstone milestones.'}
-              </p>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               <Link
-                to="/profile"
-                className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-navy-950 shadow-xs transition hover:bg-university-50"
+                to="/team"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-navy-950 shadow-xs transition hover:bg-university-50"
               >
-                Edit Profile
+                <UsersIcon className="h-4 w-4 text-university-600" />
+                {activeTeam ? 'My Team' : 'Form a Team'}
+              </Link>
+              <Link
+                to="/opportunities"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+              >
+                Explore Research
+                <ArrowRightIcon className="h-4 w-4" />
               </Link>
             </div>
           </div>
         </section>
 
-        {/* Backend RBAC / Error Feedback */}
         {error && (
           <div
             role="alert"
@@ -248,167 +454,307 @@ export function StudentDashboard() {
           </div>
         )}
 
-        {/* Dashboard Statistics */}
+        {/* Live KPI Strip */}
         <section aria-label="Dashboard statistics">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs transition hover:border-university-600/30 hover:shadow-xs"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      {stat.label}
-                    </p>
-                    <p className="mt-2 text-xl font-bold text-charcoal">
-                      {stat.value}
-                    </p>
+          {loading ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[1, 2, 3, 4].map((slot) => (
+                <div
+                  key={slot}
+                  className="animate-pulse rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-24 rounded bg-slate-200" />
+                      <div className="h-6 w-32 rounded bg-slate-200" />
+                    </div>
+                    <div className="h-10 w-10 rounded-xl bg-university-50" />
                   </div>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-50">
-                    {stat.icon}
-                  </span>
+                  <div className="mt-4 h-3 w-40 rounded bg-slate-100" />
                 </div>
-                <p className="mt-3 text-xs text-slate-500">{stat.helper}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {stats.map((stat) => (
+                <div
+                  key={stat.label}
+                  data-card-tier="leaf"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-5 transition hover:border-university-600/35"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          {stat.label}
+                        </p>
+                        <p className="mt-1.5 text-lg font-bold leading-snug text-charcoal sm:text-xl">
+                          {stat.value}
+                        </p>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-university-50 ring-1 ring-university-600/10">
+                        {stat.icon}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+                    <p className="line-clamp-2 text-xs leading-snug text-slate-500">
+                      {stat.helper}
+                    </p>
+                    {stat.to && stat.linkLabel ? (
+                      <Link
+                        to={stat.to}
+                        className="shrink-0 text-xs font-semibold text-university-600 hover:underline"
+                      >
+                        {stat.linkLabel}
+                      </Link>
+                    ) : (
+                      <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                        {stat.badge}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Main Content Grid */}
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Primary Column */}
           <div className="space-y-6 lg:col-span-8">
-            {/* Current Project Overview + Student Record */}
-            <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+            {/* Active Team & Academic Record Overview */}
+            <section
+              data-card-tier="parent"
+              className="rounded-2xl border border-slate-200/85 bg-white p-6"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                  <h2 className="text-base font-semibold text-charcoal">
-                    Current Project Overview
+                  <h2 className="text-base font-bold text-charcoal">
+                    Current Team &amp; Academic Overview
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Academic record and active capstone assignment status
+                    Your academic registration and live team formation status
                   </p>
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-university-50 px-2.5 py-1 text-xs font-medium text-university-600">
-                  {loading
-                    ? 'Verifying role...'
-                    : dashboardData
-                      ? `RBAC Active: ${dashboardData.role}`
-                      : 'Session Check'}
-                </span>
+                <Link
+                  to="/profile"
+                  className="text-xs font-semibold text-university-600 hover:underline"
+                >
+                  View Full Profile
+                </Link>
               </div>
 
-              {profile ? (
-                <dl className="mt-4 grid gap-4 rounded-lg border border-slate-100 bg-cool-grey p-4 text-sm sm:grid-cols-3">
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Student ID
-                    </dt>
-                    <dd className="mt-0.5 font-semibold text-charcoal">
-                      {profile.student_id}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Department
-                    </dt>
-                    <dd className="mt-0.5 font-semibold text-charcoal">
-                      {profile.department}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Batch / Semester
-                    </dt>
-                    <dd className="mt-0.5 font-semibold text-charcoal">
-                      {profile.batch_or_semester}
-                    </dd>
-                  </div>
-                </dl>
+              {loading ? (
+                <div className="mt-4 space-y-4 animate-pulse">
+                  <div className="h-20 rounded-xl bg-slate-100" />
+                  <div className="h-24 rounded-xl bg-slate-100" />
+                </div>
               ) : (
-                <p className="mt-4 text-sm text-slate-500">
-                  No student profile record found for this account.
-                </p>
-              )}
+                <>
+                  <div className="mt-4">
+                    <CapstoneJourneyStepper
+                      hasTeam={Boolean(activeTeam)}
+                      isTeamFormed={isTeamFormed}
+                      hasProject={Boolean(activeProject)}
+                      supervisionState={activeProject?.supervision_state}
+                      projectStatus={activeProject?.status}
+                    />
+                  </div>
 
-              <div className="mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-5 text-center">
-                <p className="text-sm font-semibold text-charcoal">
-                  No capstone project linked yet
-                </p>
-                <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-                  Project creation, team member rosters, and proposal metadata
-                  are not yet available in this phase. Your project summary will
-                  appear here once those modules are connected.
-                </p>
-              </div>
-            </section>
-
-            {/* Academic Lifecycle Timeline */}
-            <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="border-b border-slate-100 pb-4">
-                <h2 className="text-base font-semibold text-charcoal">
-                  Academic Lifecycle Timeline
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Progress across the university thesis and capstone workflow
-                </p>
-              </div>
-
-              <ol className="mt-5 space-y-4">
-                {lifecycleStages.map((stage, index) => {
-                  const isCompleted = stage.status === 'completed'
-                  return (
-                    <li key={stage.title} className="flex items-start gap-3.5">
-                      <span
-                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                          isCompleted
-                            ? 'bg-university-600 text-white'
-                            : 'border border-slate-300 bg-cool-grey text-slate-500'
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <CheckCircleIcon className="h-4 w-4" />
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-charcoal">
-                            {stage.title}
-                          </p>
-                          <span
-                            className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                              isCompleted
-                                ? 'bg-university-50 text-university-600'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {isCompleted ? 'Completed' : 'Upcoming'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {stage.detail}
-                        </p>
+                  {profile ? (
+                    <dl className="mt-4 grid gap-4 rounded-xl border border-slate-200/70 bg-slate-50/80 p-4 text-sm ring-1 ring-slate-900/5 sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">
+                          Student ID
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-charcoal">
+                          {profile.student_id}
+                        </dd>
                       </div>
-                    </li>
-                  )
-                })}
-              </ol>
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">
+                          Department
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-charcoal">
+                          {formatDepartmentLabel(profile.department)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">
+                          Batch / Semester
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-charcoal">
+                          {profile.batch_or_semester}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">
+                          Registered
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-charcoal">
+                          {formatDate(user?.date_joined)}
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : (
+                    <p className="mt-4 text-sm text-slate-500">
+                      No student profile record found for this account.
+                    </p>
+                  )}
+
+                  {activeProject?.supervisor && (
+                    <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/75 p-4 ring-1 ring-slate-900/5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-charcoal">
+                            Supervisor Load:{' '}
+                            <span className="text-university-700">
+                              {activeProject.supervisor.full_name}
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {formatDepartmentLabel(
+                              activeProject.supervisor.department,
+                            )}{' '}
+                            &middot;{' '}
+                            {activeProject.supervision_state === 'CONFIRMED'
+                              ? 'Official Assignment Active'
+                              : 'Reservation Pending Confirmation'}
+                          </p>
+                        </div>
+                        <QuotaProgressBar
+                          confirmed={activeProject.supervisor.confirmed_load ?? 0}
+                          reserved={activeProject.supervisor.reserved_load ?? 0}
+                          max={
+                            activeProject.supervisor.max_supervision_quota ?? 5
+                          }
+                          compact
+                          showLegend
+                          className="w-full sm:w-56"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTeam ? (
+                    <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/75 p-5 ring-1 ring-slate-900/5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-bold text-charcoal">
+                              {activeTeam.name}
+                            </h3>
+                            <TeamStatusBadge status={activeTeam.status} />
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            {activeTeam.members.length} of{' '}
+                            {activeTeam.department_policy.min_team_size} minimum
+                            members (Max{' '}
+                            {activeTeam.department_policy.max_team_size})
+                            {activeTeam.is_leader ? ' · You are Team Leader' : ''}
+                          </p>
+                        </div>
+                        <Link
+                          to="/team"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-university-700"
+                        >
+                          Open My Team
+                          <ArrowRightIcon className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+
+                      {activeTeam.department_policy.policy_warning && (
+                        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                          {activeTeam.department_policy.policy_warning}
+                        </p>
+                      )}
+
+                      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-200/70 pt-3">
+                        {activeTeam.members.map((member) => (
+                          <div
+                            key={member.id}
+                            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <UserAvatar
+                              src={member.student.profile_picture}
+                              firstName={member.student.first_name}
+                              lastName={member.student.last_name}
+                              fullName={member.student.full_name}
+                              email={member.student.email}
+                              size="xs"
+                              shape="circle"
+                              tone={member.role === 'LEADER' ? 'navy' : 'soft'}
+                            />
+                            <span className="font-medium text-charcoal">
+                              {member.student.full_name}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/75 p-6 text-center">
+                      <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
+                        <UsersIcon className="h-5 w-5" />
+                      </span>
+                      <p className="mt-3 text-sm font-semibold text-charcoal">
+                        {pendingInviteCount > 0
+                          ? `You have ${pendingInviteCount} pending team invitation${
+                              pendingInviteCount === 1 ? '' : 's'
+                            }`
+                          : 'You are not part of a capstone team yet'}
+                      </p>
+                      <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+                        {deptPolicy
+                          ? `${formatDepartmentLabel(deptPolicy.department)} requires ${deptPolicy.min_team_size}–${deptPolicy.max_team_size} confirmed members. Create your team or accept an invitation from peers.`
+                          : 'Create a team as Team Leader or accept an invitation from a classmate.'}
+                      </p>
+                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                        <Link
+                          to="/team"
+                          className="rounded-lg bg-university-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-university-700"
+                        >
+                          {pendingInviteCount > 0
+                            ? 'Review Invitations & Create Team'
+                            : 'Create or Join a Team'}
+                        </Link>
+                        <Link
+                          to="/faculty"
+                          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-charcoal transition hover:bg-university-50 hover:text-university-600"
+                        >
+                          Browse Faculty
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </section>
+
+            {/* Project Lifecycle & Supervision Requests Overview */}
+            {activeProject && (
+              <TeamProjectSummaryCard
+                project={activeProject}
+                isLeader={Boolean(activeTeam?.is_leader)}
+                onProjectUpdated={(updated) => setActiveProject(updated)}
+              />
+            )}
 
             {/* Quick Actions */}
-            <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="border-b border-slate-100 pb-4">
-                <h2 className="text-base font-semibold text-charcoal">
-                  Quick Actions
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Core student workflows (marked upcoming until their backend
-                  modules are implemented)
-                </p>
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-base font-bold text-charcoal">
+                    Quick Actions
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Jump into team formation and academic discovery modules
+                  </p>
+                </div>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -418,9 +764,9 @@ export function StudentDashboard() {
                       <Link
                         key={action.id}
                         to={action.to}
-                        className="flex items-start gap-3.5 rounded-xl border border-university-600/25 bg-white p-4 text-left shadow-2xs transition hover:border-university-600 hover:bg-university-50/40"
+                        className="group flex items-start gap-3.5 rounded-xl border border-university-600/20 bg-white p-4 text-left shadow-2xs transition hover:border-university-600 hover:bg-university-50/40"
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-600 text-white">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-600 text-white transition group-hover:bg-navy-950">
                           {action.icon}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -429,7 +775,7 @@ export function StudentDashboard() {
                               {action.title}
                             </p>
                             <span className="rounded bg-university-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-university-600">
-                              Open
+                              Available
                             </span>
                           </div>
                           <p className="mt-1 text-xs leading-relaxed text-slate-600">
@@ -469,55 +815,176 @@ export function StudentDashboard() {
                 })}
               </div>
             </section>
+
+            {/* Academic Journey / Lifecycle Progress */}
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-base font-bold text-charcoal">
+                    Academic Journey &amp; Lifecycle
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Your progression across TPMS thesis and capstone milestones
+                  </p>
+                </div>
+                <span className="rounded-md bg-university-50 px-2.5 py-1 text-xs font-semibold text-university-600">
+                  {completedStages} of 5 Completed
+                </span>
+              </div>
+
+              <div className="mt-4">
+                <div
+                  aria-label={`Academic journey progress: ${completedStages} of 5 completed`}
+                  className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+                >
+                  <div
+                    className="h-full rounded-full bg-university-600 transition-all duration-300"
+                    style={{ width: `${(completedStages / 5) * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <ol className="mt-5 space-y-4">
+                {lifecycleStages.map((stage, index) => {
+                  const isCompleted = stage.status === 'completed'
+                  const isActiveStep =
+                    stage.status === 'in_progress' || stage.status === 'active'
+                  return (
+                    <li key={stage.title} className="flex items-start gap-3.5">
+                      <span
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          isCompleted
+                            ? 'bg-emerald-600 text-white'
+                            : isActiveStep
+                              ? 'bg-university-600 text-white'
+                              : 'border border-slate-300 bg-cool-grey text-slate-500'
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <CheckCircleIcon className="h-4 w-4" />
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          {stage.to ? (
+                            <Link
+                              to={stage.to}
+                              className="text-sm font-semibold text-charcoal transition hover:text-university-600 hover:underline"
+                            >
+                              {stage.title}
+                            </Link>
+                          ) : (
+                            <p className="text-sm font-semibold text-charcoal">
+                              {stage.title}
+                            </p>
+                          )}
+                          <span
+                            className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                              isCompleted
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : isActiveStep
+                                  ? 'bg-university-50 text-university-600'
+                                  : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {isCompleted
+                              ? 'Completed'
+                              : stage.status === 'in_progress'
+                                ? 'In Progress'
+                                : isActiveStep
+                                  ? 'Available Now'
+                                  : 'Upcoming'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {stage.detail}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
           </div>
 
           {/* Secondary Column */}
           <div className="space-y-6 lg:col-span-4">
-            {/* Upcoming Deadlines */}
-            <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+            {/* Project & Thesis Submit Activity (Live DB Cadence Graph) */}
+            <StudentSubmissionActivityCard />
+
+            {/* Department Policy Card */}
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-semibold text-charcoal">
-                  Upcoming Deadlines
+                <h2 className="text-base font-bold text-charcoal">
+                  Department Team Rules
                 </h2>
-                <CalendarIcon className="h-4 w-4 text-university-600" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                  <ShieldCheckIcon className="h-4 w-4" />
+                </span>
               </div>
-              <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-cool-grey/50 p-4 text-center">
-                <p className="text-sm font-medium text-charcoal">
-                  No deadlines scheduled
+              {deptPolicy ? (
+                <div className="mt-4 space-y-3 text-xs text-slate-600">
+                  <div className="info-box-3d flex items-center justify-between rounded-xl border border-slate-200/80 bg-cool-grey px-3.5 py-2.5">
+                    <span className="font-medium text-slate-600">Department</span>
+                    <span className="font-bold text-charcoal">
+                      {deptPolicy.department}
+                    </span>
+                  </div>
+                  <div className="info-box-3d flex items-center justify-between rounded-xl border border-slate-200/80 bg-cool-grey px-3.5 py-2.5">
+                    <span className="font-medium text-slate-600">
+                      Team Size Range
+                    </span>
+                    <span className="font-bold text-university-700">
+                      {deptPolicy.min_team_size}–{deptPolicy.max_team_size} members
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-slate-500">
+                    {deptPolicy.require_same_department
+                      ? `Confirmed members must belong to ${deptPolicy.department}.`
+                      : 'Cross-department teaming permitted.'}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-4 text-xs text-slate-500">
+                  Department rules load once your student profile is active.
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  Proposal and milestone due dates configured by your
-                  coordinator will appear here.
-                </p>
-              </div>
+              )}
             </section>
 
-            {/* Recent Supervisor Feedback */}
-            <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+            {/* Upcoming Academic Modules */}
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-semibold text-charcoal">
-                  Recent Supervisor Feedback
+                <h2 className="text-base font-bold text-charcoal">
+                  Upcoming Phases
                 </h2>
-                <MessageSquareIcon className="h-4 w-4 text-university-600" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                  <CalendarIcon className="h-4 w-4" />
+                </span>
               </div>
-              <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-cool-grey/50 p-4 text-center">
-                <p className="text-sm font-medium text-charcoal">
-                  No supervisor feedback yet
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  Advisor comments and rubric evaluations will appear here once
-                  supervision and review modules are active.
-                </p>
-              </div>
+              <ul className="mt-4 space-y-2.5 text-xs text-slate-600">
+                {(dashboardData?.upcoming_modules ?? []).map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 rounded-lg bg-cool-grey/60 px-3 py-2"
+                  >
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-university-600" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </section>
 
             {/* Recent Activity */}
-            <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-semibold text-charcoal">
+                <h2 className="text-base font-bold text-charcoal">
                   Recent Activity
                 </h2>
-                <ClockIcon className="h-4 w-4 text-university-600" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                  <ClockIcon className="h-4 w-4" />
+                </span>
               </div>
 
               {recentActivity.length > 0 ? (

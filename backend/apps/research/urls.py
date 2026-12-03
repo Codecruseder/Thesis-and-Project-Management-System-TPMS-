@@ -4,8 +4,16 @@ from .views import (
     FacultyOpportunityDetailView,
     FacultyOpportunityListCreateView,
     FacultyOpportunityStatusView,
+    OpportunityApplicationRespondView,
+    OpportunityApplicationWithdrawView,
+    OpportunityApplyView,
+    OwnerApplicationListView,
     ResearchOpportunityDetailView,
     ResearchOpportunityListView,
+    StudentApplicationListView,
+    StudentOpportunityDetailView,
+    StudentOpportunityListCreateView,
+    StudentOpportunityStatusView,
 )
 
 urlpatterns = [
@@ -18,6 +26,31 @@ urlpatterns = [
         'research-opportunities/<int:pk>/',
         ResearchOpportunityDetailView.as_view(),
         name='research-opportunity-detail',
+    ),
+    path(
+        'research-opportunities/<int:pk>/apply/',
+        OpportunityApplyView.as_view(),
+        name='research-opportunity-apply',
+    ),
+    path(
+        'applications/my/',
+        StudentApplicationListView.as_view(),
+        name='student-application-list',
+    ),
+    path(
+        'applications/received/',
+        OwnerApplicationListView.as_view(),
+        name='owner-application-list',
+    ),
+    path(
+        'applications/<int:pk>/withdraw/',
+        OpportunityApplicationWithdrawView.as_view(),
+        name='opportunity-application-withdraw',
+    ),
+    path(
+        'applications/<int:pk>/respond/',
+        OpportunityApplicationRespondView.as_view(),
+        name='opportunity-application-respond',
     ),
     path(
         'faculty/opportunities/',
@@ -33,5 +66,20 @@ urlpatterns = [
         'faculty/opportunities/<int:pk>/status/',
         FacultyOpportunityStatusView.as_view(),
         name='faculty-opportunity-status',
+    ),
+    path(
+        'student/opportunities/',
+        StudentOpportunityListCreateView.as_view(),
+        name='student-opportunity-list',
+    ),
+    path(
+        'student/opportunities/<int:pk>/',
+        StudentOpportunityDetailView.as_view(),
+        name='student-opportunity-detail',
+    ),
+    path(
+        'student/opportunities/<int:pk>/status/',
+        StudentOpportunityStatusView.as_view(),
+        name='student-opportunity-status',
     ),
 ]

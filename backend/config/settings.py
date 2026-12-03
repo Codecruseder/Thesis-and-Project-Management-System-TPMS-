@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     'apps.core',
     'apps.accounts',
     'apps.research',
+    'apps.teams',
+    'apps.projects',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -144,6 +146,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -164,6 +168,20 @@ REST_FRAMEWORK = {
     'DEFAULT_PARSER_CLASSES': [
         'rest_framework.parsers.JSONParser',
     ],
+    'DEFAULT_THROTTLE_RATES': {
+        'password_reset_request_ip': os.environ.get(
+            'PASSWORD_RESET_REQUEST_RATE',
+            '5/hour',
+        ),
+        'password_reset_request_email': os.environ.get(
+            'PASSWORD_RESET_EMAIL_RATE',
+            '3/hour',
+        ),
+        'password_reset_confirm_ip': os.environ.get(
+            'PASSWORD_RESET_CONFIRM_RATE',
+            '10/hour',
+        ),
+    },
 }
 
 
@@ -184,10 +202,30 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_HTTPONLY = False
 
+# Frontend base URL used when constructing email links (e.g. password reset)
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173').strip().rstrip('/')
 
-# Email
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Password reset token lifetime in seconds (default: 1 hour)
+PASSWORD_RESET_TIMEOUT = int(os.environ.get('PASSWORD_RESET_TIMEOUT', '3600') or '3600')
+
+# Default fallback team size policy when a department has no explicit DepartmentTeamPolicy row
+TPMS_DEFAULT_TEAM_MIN_SIZE = int(os.environ.get('TPMS_DEFAULT_TEAM_MIN_SIZE', '2') or '2')
+TPMS_DEFAULT_TEAM_MAX_SIZE = int(os.environ.get('TPMS_DEFAULT_TEAM_MAX_SIZE', '4') or '4')
+
+# Email configuration (defaults to console backend in local dev when SMTP is not configured)
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587') or '587')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = _parse_bool(os.environ.get('EMAIL_USE_TLS'), default=True)
+EMAIL_USE_SSL = _parse_bool(os.environ.get('EMAIL_USE_SSL'), default=False)
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10') or '10')
+DEFAULT_FROM_EMAIL = (
+    os.environ.get('DEFAULT_FROM_EMAIL', 'TPMS Support <no-reply@tpms.local>').strip()
+    or 'TPMS Support <no-reply@tpms.local>'
+)
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or (
+    'django.core.mail.backends.smtp.EmailBackend'
+    if EMAIL_HOST
+    else 'django.core.mail.backends.console.EmailBackend'
+)

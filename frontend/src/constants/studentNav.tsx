@@ -3,6 +3,7 @@ import {
   BookOpenIcon,
   CalendarIcon,
   FileTextIcon,
+  GraduationCapIcon,
   HomeIcon,
   LayoutDashboardIcon,
   TrendingUpIcon,
@@ -24,6 +25,12 @@ export const STUDENT_NAV_ITEMS: DashboardNavItem[] = [
     icon: <BookOpenIcon className="h-4 w-4" />,
   },
   {
+    id: 'students',
+    label: 'Browse Students',
+    to: '/students',
+    icon: <GraduationCapIcon className="h-4 w-4" />,
+  },
+  {
     id: 'opportunities',
     label: 'Research Opportunities',
     to: '/opportunities',
@@ -38,22 +45,19 @@ export const STUDENT_NAV_ITEMS: DashboardNavItem[] = [
   {
     id: 'team',
     label: 'My Team',
-    disabled: true,
-    badge: 'Soon',
+    to: '/team',
     icon: <UsersIcon className="h-4 w-4" />,
   },
   {
     id: 'submissions',
     label: 'Submissions',
-    disabled: true,
-    badge: 'Soon',
+    to: '/submissions',
     icon: <FileTextIcon className="h-4 w-4" />,
   },
   {
     id: 'defense',
     label: 'Defense Schedule',
-    disabled: true,
-    badge: 'Soon',
+    to: '/defense-schedule',
     icon: <CalendarIcon className="h-4 w-4" />,
   },
   {

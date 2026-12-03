@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import CoordinatorProfile, FacultyProfile, StudentProfile, User
+from .models import CoordinatorProfile, FacultyProfile, Notification, StudentProfile, User
 
 
 class StudentProfileInline(admin.StackedInline):
@@ -98,7 +98,13 @@ class StudentProfileAdmin(admin.ModelAdmin):
 
 @admin.register(FacultyProfile)
 class FacultyProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'department', 'designation')
+    list_display = (
+        'user',
+        'department',
+        'designation',
+        'completed_theses_count',
+        'supervised_students_count',
+    )
     search_fields = ('user__email', 'user__first_name', 'user__last_name', 'department')
     list_filter = ('department',)
 
@@ -108,3 +114,10 @@ class CoordinatorProfileAdmin(admin.ModelAdmin):
     list_display = ('user', 'department', 'updated_at')
     search_fields = ('user__email', 'user__first_name', 'user__last_name', 'department')
     list_filter = ('department',)
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ('title', 'recipient', 'notification_type', 'is_read', 'created_at')
+    list_filter = ('notification_type', 'is_read')
+    search_fields = ('title', 'message', 'recipient__email')

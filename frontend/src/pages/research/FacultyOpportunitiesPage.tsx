@@ -1,15 +1,30 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { fetchMyOpportunities, setOpportunityStatus } from '../../api/research'
+import {
+  fetchMyOpportunities,
+  fetchReceivedApplications,
+  setOpportunityStatus,
+} from '../../api/research'
+import { fetchFacultyMySupervisions } from '../../api/projects'
 import { DashboardLayout } from '../../components/DashboardLayout'
 import { BookOpenIcon, UsersIcon, XIcon } from '../../components/icons'
+import { FacultyQuotaBadge } from '../../components/projects/ProjectStatusBadge'
 import { OpportunityFormModal } from '../../components/research/OpportunityModals'
+import { ReceivedApplicationsPanel } from '../../components/research/ReceivedApplicationsPanel'
 import { FACULTY_NAV_ITEMS } from '../../constants/facultyNav'
-import type { ResearchOpportunity } from '../../types/auth'
+import type {
+  OpportunityApplication,
+  ResearchOpportunity,
+} from '../../types/auth'
+import type { SupervisionFacultySummary } from '../../types/project'
 
 export function FacultyOpportunitiesPage() {
   const [opportunities, setOpportunities] = useState<ResearchOpportunity[]>([])
+  const [receivedApplications, setReceivedApplications] = useState<
+    OpportunityApplication[]
+  >([])
+  const [quota, setQuota] = useState<SupervisionFacultySummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -22,9 +37,15 @@ export function FacultyOpportunitiesPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchMyOpportunities(controller.signal)
-      .then((items) => {
+    Promise.all([
+      fetchMyOpportunities(controller.signal),
+      fetchReceivedApplications(undefined, controller.signal),
+      fetchFacultyMySupervisions(controller.signal).catch(() => null),
+    ])
+      .then(([items, apps, supRes]) => {
         setOpportunities(items)
+        setReceivedApplications(apps)
+        if (supRes) setQuota(supRes.quota)
         setError(null)
       })
       .catch((err: unknown) => {
@@ -96,16 +117,28 @@ export function FacultyOpportunitiesPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSuccessMessage(null)
-                setShowCreateModal(true)
-              }}
-              className="shrink-0 cursor-pointer rounded-lg bg-university-600 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700"
-            >
-              + Create Opportunity
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {quota && (
+                <FacultyQuotaBadge
+                  availableSlots={quota.available_slots}
+                  maxQuota={quota.max_supervision_quota}
+                  confirmedLoad={quota.confirmed_load}
+                  reservedLoad={quota.reserved_load}
+                  usedSlots={quota.used_slots}
+                  showBreakdown
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSuccessMessage(null)
+                  setShowCreateModal(true)
+                }}
+                className="shrink-0 cursor-pointer rounded-lg bg-university-600 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700"
+              >
+                + Create Opportunity
+              </button>
+            </div>
           </div>
         </section>
 
@@ -275,6 +308,30 @@ export function FacultyOpportunitiesPage() {
             ))}
           </section>
         )}
+
+        <ReceivedApplicationsPanel
+          applications={receivedApplications}
+          loading={loading}
+          onResponded={(updated, result) => {
+            setReceivedApplications((prev) =>
+              prev.map((a) => (a.id === updated.id ? updated : a)),
+            )
+            if (updated.status === 'ACCEPTED') {
+              const confirmedDirect =
+                result?.supervision_request?.status === 'COORDINATOR_CONFIRMED'
+              setSuccessMessage(
+                confirmedDirect
+                  ? `Approved & confirmed supervision for ${updated.applicant.full_name} immediately!`
+                  : `Accepted ${updated.applicant.full_name}'s application! Supervision slot reserved and sent to your department coordinator and administrators for confirmation.`,
+              )
+            } else {
+              setSuccessMessage(
+                `Marked ${updated.applicant.full_name}'s application as ${updated.status_display}.`,
+              )
+            }
+            triggerReload()
+          }}
+        />
       </div>
 
       {showCreateModal && (

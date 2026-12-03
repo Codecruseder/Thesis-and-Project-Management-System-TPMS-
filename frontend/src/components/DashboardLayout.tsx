@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  NOTIFICATIONS_REFRESH_EVENT,
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../api/auth'
+import { UserAvatar } from './UserAvatar'
 import { useAuth } from '../context/useAuth'
-import { ROLE_LABELS } from '../types/auth'
+import { ROLE_LABELS, type NotificationItem } from '../types/auth'
+import { getUserDisplayName, getUserProfilePicture } from '../utils/profile'
 import {
   BellIcon,
   ChevronDownIcon,
@@ -9,6 +17,7 @@ import {
   GraduationCapIcon,
   LogOutIcon,
   MenuIcon,
+  PencilIcon,
   UserIcon,
   XIcon,
 } from './icons'
@@ -37,14 +46,90 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [notificationsLoading, setNotificationsLoading] = useState(false)
 
   const headerMenusRef = useRef<HTMLDivElement>(null)
+
+  const loadNotifications = useCallback(async () => {
+    if (!user) return
+    try {
+      const data = await fetchNotifications()
+      setNotifications(data.notifications)
+      setUnreadCount(data.unread_count)
+    } catch {
+      // Silently preserve previous notification state if polling fails transiently
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) return
+    const controller = new AbortController()
+    fetchNotifications(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setNotifications(data.notifications)
+          setUnreadCount(data.unread_count)
+        }
+      })
+      .catch(() => {})
+
+    const handleRefresh = () => {
+      void loadNotifications()
+    }
+    const handleFocus = () => {
+      void loadNotifications()
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+    window.addEventListener('focus', handleFocus)
+    const interval = window.setInterval(() => {
+      void loadNotifications()
+    }, 25000)
+
+    return () => {
+      controller.abort()
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+      window.removeEventListener('focus', handleFocus)
+      window.clearInterval(interval)
+    }
+  }, [loadNotifications, location.pathname, user])
+
+  const handleOpenNotification = async (item: NotificationItem) => {
+    if (!item.is_read) {
+      try {
+        const res = await markNotificationRead(item.id)
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? res.notification : n)),
+        )
+        setUnreadCount(res.unread_count)
+      } catch {
+        // Ignore transient failure
+      }
+    }
+    setNotificationsOpen(false)
+    if (item.link) {
+      navigate(item.link)
+    }
+  }
+
+  const handleMarkAllRead = async () => {
+    setNotificationsLoading(true)
+    try {
+      await markAllNotificationsRead()
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+      setUnreadCount(0)
+    } finally {
+      setNotificationsLoading(false)
+    }
+  }
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -81,13 +166,8 @@ export function DashboardLayout({
     }
   }
 
-  const initials =
-    `${user?.first_name?.[0] ?? ''}${user?.last_name?.[0] ?? ''}`.toUpperCase() ||
-    user?.email?.[0]?.toUpperCase() ||
-    'U'
-
-  const fullName =
-    user ? `${user.first_name} ${user.last_name}`.trim() || user.email : ''
+  const fullName = getUserDisplayName(user)
+  const avatarUrl = getUserProfilePicture(user)
 
   return (
     <div className="flex min-h-screen bg-cool-grey text-charcoal">
@@ -204,23 +284,44 @@ export function DashboardLayout({
                 aria-label={sidebarCollapsed ? item.label : undefined}
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition duration-150 ${
+                  `relative flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition duration-150 ${
                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                   } ${
                     isActive
-                      ? 'bg-university-600 text-white shadow-xs'
-                      : 'text-white/85 hover:bg-white/10 hover:text-white'
+                      ? 'bg-university-600/95 text-white shadow-xs ring-1 ring-white/15'
+                      : 'text-white/80 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
-                <span className="flex items-center gap-3 overflow-hidden">
-                  <span className="shrink-0 text-white">{item.icon}</span>
-                  <span
-                    className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}
-                  >
-                    {item.label}
-                  </span>
-                </span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && !sidebarCollapsed && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1.5 bottom-1.5 left-1 w-1 rounded-full bg-sky-300"
+                      />
+                    )}
+                    <span className="flex items-center gap-3 overflow-hidden">
+                      <span className="shrink-0 text-white">{item.icon}</span>
+                      <span
+                        className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                      >
+                        {item.label}
+                      </span>
+                    </span>
+                    {item.badge && (
+                      <span
+                        className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          isActive
+                            ? 'bg-white/20 text-white'
+                            : 'bg-sky-400/20 text-sky-200'
+                        } ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
+                )}
               </NavLink>
             )
           })}
@@ -237,9 +338,15 @@ export function DashboardLayout({
               sidebarCollapsed ? 'lg:justify-center' : ''
             }`}
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-university-600 text-xs font-bold text-white">
-              {initials}
-            </span>
+            <UserAvatar
+              src={avatarUrl}
+              firstName={user?.first_name}
+              lastName={user?.last_name}
+              email={user?.email}
+              size="sm"
+              shape="circle"
+              tone="navy"
+            />
             <div
               className={`min-w-0 flex-1 ${sidebarCollapsed ? 'lg:hidden' : ''}`}
             >
@@ -256,11 +363,11 @@ export function DashboardLayout({
             aria-label={sidebarCollapsed ? 'Sign out' : undefined}
             onClick={() => void handleLogout()}
             disabled={loggingOut}
-            className={`mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-red-400 transition hover:bg-red-500/15 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-60 ${
               sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
             }`}
           >
-            <LogOutIcon className="h-4 w-4 shrink-0" />
+            <LogOutIcon className="h-4 w-4 shrink-0 text-red-400" />
             <span className={sidebarCollapsed ? 'lg:hidden' : ''}>
               {loggingOut ? 'Signing out...' : 'Sign out'}
             </span>
@@ -298,30 +405,96 @@ export function DashboardLayout({
               <button
                 type="button"
                 onClick={() => {
-                  setNotificationsOpen((prev) => !prev)
+                  const next = !notificationsOpen
+                  setNotificationsOpen(next)
                   setAccountMenuOpen(false)
+                  if (next) {
+                    void loadNotifications()
+                  }
                 }}
                 aria-label="Notifications"
                 aria-expanded={notificationsOpen}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-university-50 hover:text-university-600"
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-university-50 hover:text-university-600"
               >
                 <BellIcon className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow-xs tabular-nums">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </button>
 
               {notificationsOpen && (
                 <div
                   role="dialog"
                   aria-label="Notifications"
-                  className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-lg"
+                  className="absolute top-full right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:w-96"
                 >
-                  <p className="text-sm font-semibold text-charcoal">
-                    Notifications
-                  </p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                    No notifications yet. Alerts for team invitations, advisor
-                    responses, and milestone deadlines will appear here once
-                    those modules are active.
-                  </p>
+                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-charcoal">
+                        Notifications
+                      </p>
+                      {unreadCount > 0 && (
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 tabular-nums">
+                          {unreadCount} new
+                        </span>
+                      )}
+                    </div>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={notificationsLoading}
+                        onClick={() => void handleMarkAllRead()}
+                        className="cursor-pointer text-xs font-semibold text-university-600 hover:underline disabled:opacity-50"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-xs leading-relaxed text-slate-500">
+                      No notifications yet. Team invitations, acceptance responses,
+                      and research applications will appear here in real time.
+                    </p>
+                  ) : (
+                    <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                      {notifications.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenNotification(item)}
+                            className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition hover:bg-university-50/60 ${
+                              item.is_read ? 'bg-white' : 'bg-university-50/35'
+                            }`}
+                          >
+                            <span
+                              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                item.is_read ? 'bg-slate-300' : 'bg-university-600'
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-charcoal">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                                {item.message}
+                              </p>
+                              <p className="mt-1 text-[10px] font-medium text-slate-400">
+                                {new Date(item.created_at).toLocaleString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                })}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
             </div>
@@ -337,9 +510,15 @@ export function DashboardLayout({
                 aria-expanded={accountMenuOpen}
                 className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-1.5 transition hover:border-slate-300 hover:bg-slate-50"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-university-50 text-xs font-bold text-university-600">
-                  {initials}
-                </span>
+                <UserAvatar
+                  src={avatarUrl}
+                  firstName={user?.first_name}
+                  lastName={user?.last_name}
+                  email={user?.email}
+                  size="xs"
+                  shape="circle"
+                  tone="soft"
+                />
                 <div className="hidden text-left sm:block">
                   <p className="text-xs font-semibold text-charcoal">
                     {fullName}
@@ -354,7 +533,7 @@ export function DashboardLayout({
               {accountMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg"
+                  className="absolute top-full right-0 z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl"
                 >
                   <div className="border-b border-slate-100 px-4 py-2.5">
                     <p className="truncate text-sm font-semibold text-charcoal">
@@ -371,16 +550,25 @@ export function DashboardLayout({
                     className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 transition hover:bg-university-50 hover:text-university-600"
                   >
                     <UserIcon className="h-4 w-4" />
-                    Profile &amp; Settings
+                    View Profile
+                  </Link>
+                  <Link
+                    to="/profile/edit"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 transition hover:bg-university-50 hover:text-university-600"
+                  >
+                    <PencilIcon className="h-4 w-4" />
+                    Edit Profile
                   </Link>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => void handleLogout()}
                     disabled={loggingOut}
-                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <LogOutIcon className="h-4 w-4" />
+                    <LogOutIcon className="h-4 w-4 text-red-600" />
                     {loggingOut ? 'Signing out...' : 'Sign out'}
                   </button>
                 </div>

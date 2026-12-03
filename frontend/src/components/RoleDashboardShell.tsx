@@ -52,15 +52,15 @@ export function RoleDashboardShell({
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <span
-              className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${accentClass}`}
+              className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${accentClass}`}
             >
               {ROLE_LABELS[expectedRole]} Portal
             </span>
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h1 className="text-2xl font-bold text-charcoal sm:text-3xl">
               Welcome, {user?.first_name} {user?.last_name}
             </h1>
             <p className="max-w-2xl text-sm text-slate-600">{description}</p>
@@ -68,7 +68,7 @@ export function RoleDashboardShell({
 
           <Link
             to="/profile"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-university-50 hover:text-university-600"
           >
             Manage Profile
           </Link>
@@ -78,7 +78,7 @@ export function RoleDashboardShell({
           {loading && <span>Verifying backend role permissions...</span>}
           {error && <span className="text-rose-600">{error}</span>}
           {!loading && !error && dashboardData && (
-            <span className="text-emerald-700">
+            <span className="font-medium text-university-600">
               Backend RBAC verified for role: <strong>{dashboardData.role}</strong>
             </span>
           )}

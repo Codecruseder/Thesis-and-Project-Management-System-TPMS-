@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { getInitials } from '../utils/profile'
+
+type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+type AvatarShape = 'circle' | 'rounded'
+type AvatarTone = 'navy' | 'soft'
+
+interface UserAvatarProps {
+  src?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  fullName?: string | null
+  email?: string | null
+  alt?: string
+  size?: AvatarSize
+  shape?: AvatarShape
+  tone?: AvatarTone
+  className?: string
+}
+
+const SIZE_CLASSES: Record<AvatarSize, string> = {
+  xs: 'h-8 w-8 text-xs',
+  sm: 'h-9 w-9 text-xs',
+  md: 'h-11 w-11 text-sm',
+  lg: 'h-14 w-14 text-base',
+  xl: 'h-24 w-24 text-2xl',
+  '2xl': 'h-28 w-28 sm:h-32 sm:w-32 text-3xl',
+}
+
+const SHAPE_CLASSES: Record<AvatarShape, string> = {
+  circle: 'rounded-full',
+  rounded: 'rounded-2xl',
+}
+
+const TONE_CLASSES: Record<AvatarTone, string> = {
+  navy: 'bg-navy-900 text-white ring-1 ring-white/15',
+  soft: 'bg-university-50 text-university-700 ring-1 ring-university-100',
+}
+
+export function UserAvatar({
+  src,
+  firstName,
+  lastName,
+  fullName,
+  email,
+  alt,
+  size = 'md',
+  shape = 'circle',
+  tone = 'navy',
+  className = '',
+}: UserAvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const normalizedSrc = src?.trim() || null
+  const showImage = Boolean(normalizedSrc && failedSrc !== normalizedSrc)
+  const initials = getInitials({ firstName, lastName, fullName, email })
+  const accessibleLabel =
+    alt || fullName?.trim() || `${firstName ?? ''} ${lastName ?? ''}`.trim() || email || 'User avatar'
+
+  const baseClasses = `relative inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold select-none ${SIZE_CLASSES[size]} ${SHAPE_CLASSES[shape]} ${className}`
+
+  if (showImage && normalizedSrc) {
+    return (
+      <span className={`${baseClasses} bg-slate-100 ring-1 ring-slate-200`}>
+        <img
+          src={normalizedSrc}
+          alt={accessibleLabel}
+          onError={() => setFailedSrc(normalizedSrc)}
+          className="h-full w-full object-cover object-top"
+        />
+      </span>
+    )
+  }
+
+  return (
+    <span
+      role="img"
+      aria-label={accessibleLabel}
+      className={`${baseClasses} ${TONE_CLASSES[tone]}`}
+    >
+      {initials}
+    </span>
+  )
+}
