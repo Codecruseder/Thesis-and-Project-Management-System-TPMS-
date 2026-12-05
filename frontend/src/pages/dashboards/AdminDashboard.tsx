@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { fetchRoleDashboard } from '../../api/auth'
 import { fetchCoordinatorPendingAssignments } from '../../api/projects'
 import { DashboardLayout } from '../../components/DashboardLayout'
+import { AcademicCalendarCard } from '../../components/projects/AcademicCalendarCard'
 import { CoordinatorApprovalQueue } from '../../components/projects/CoordinatorApprovalQueue'
 import { DefenseSchedulerPanel } from '../../components/projects/DefenseSchedulerPanel'
 import { MilestoneTemplatesManager } from '../../components/projects/MilestoneTemplatesManager'
@@ -245,7 +246,7 @@ export function AdminDashboard() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               <section
                 data-card-tier="leaf"
-                className="rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -273,7 +274,7 @@ export function AdminDashboard() {
 
               <section
                 data-card-tier="leaf"
-                className="rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -299,42 +300,14 @@ export function AdminDashboard() {
                 </div>
               </section>
 
-              <section
-                data-card-tier="leaf"
-                className="rounded-2xl border border-slate-200/85 bg-white p-6"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-base font-semibold text-charcoal">
-                      Admin Management
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Add administrator accounts and manage platform governance
-                      access.
-                    </p>
-                  </div>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-50 text-university-600">
-                    <ShieldCheckIcon className="h-5 w-5" />
-                  </span>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                  <Link
-                    to="/admin-management"
-                    className="inline-flex rounded-lg bg-university-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-university-700"
-                  >
-                    Manage Admins
-                  </Link>
-                  {dashboardData && (
-                    <span className="rounded-md bg-university-50 px-2 py-0.5 text-xs font-medium text-university-600">
-                      {dashboardData.role}
-                    </span>
-                  )}
-                </div>
-              </section>
+              <AcademicCalendarCard
+                activeTerm={activeTerm}
+                onOpenTemplatesTab={() => switchTab('templates')}
+              />
 
               <section
                 data-card-tier="leaf"
-                className="rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -362,7 +335,7 @@ export function AdminDashboard() {
 
               <section
                 data-card-tier="leaf"
-                className="rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -385,6 +358,39 @@ export function AdminDashboard() {
                   >
                     Open Defense Schedule
                   </Link>
+                </div>
+              </section>
+
+              <section
+                data-card-tier="leaf"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-charcoal">
+                      Admin Management
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Add administrator accounts and manage platform governance
+                      access.
+                    </p>
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                    <ShieldCheckIcon className="h-5 w-5" />
+                  </span>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    to="/admin-management"
+                    className="inline-flex rounded-lg bg-university-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-university-700"
+                  >
+                    Manage Admins
+                  </Link>
+                  {dashboardData && (
+                    <span className="rounded-md bg-university-50 px-2 py-0.5 text-xs font-medium text-university-600">
+                      {dashboardData.role}
+                    </span>
+                  )}
                 </div>
               </section>
             </div>
