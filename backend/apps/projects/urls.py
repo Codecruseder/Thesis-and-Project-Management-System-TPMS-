@@ -31,6 +31,7 @@ from .views import (
     MyProjectView,
     ProjectCreateView,
     ProjectDetailView,
+    ProjectWithdrawView,
     SupervisionRequestListCreateView,
     SupervisionRequestRespondView,
     SupervisionRequestWithdrawView,
@@ -45,6 +46,11 @@ urlpatterns = [
         name='project-my-activity',
     ),
     path('projects/<int:pk>/', ProjectDetailView.as_view(), name='project-detail'),
+    path(
+        'projects/<int:pk>/withdraw/',
+        ProjectWithdrawView.as_view(),
+        name='project-withdraw',
+    ),
     path(
         'projects/<int:pk>/milestones/',
         ProjectMilestonesView.as_view(),

@@ -28,7 +28,7 @@ const WORKFLOW_STEPS = [
     step: '01',
     title: 'Discover Research',
     description:
-      'Browse active faculty profiles, biographies, research interests, and open thesis topics.',
+      'Browse active faculty profiles, live supervision capacities, research interests, and open thesis topics.',
     available: true,
     icon: <BookOpenIcon className="h-5 w-5" />,
   },
@@ -36,37 +36,37 @@ const WORKFLOW_STEPS = [
     step: '02',
     title: 'Form a Team',
     description:
-      'Create student capstone groups, invite teammates, and align around a shared topic.',
-    available: false,
+      'Create department-compliant capstone groups, invite teammates or apply to open teams, and propose a topic.',
+    available: true,
     icon: <UsersIcon className="h-5 w-5" />,
   },
   {
     step: '03',
-    title: 'Work on Projects',
+    title: 'Match Supervisor',
     description:
-      'Collaborate with assigned faculty supervisors and track structured feedback.',
-    available: false,
+      'Submit supervision requests to advisors with open slots and confirm official quota-checked appointments.',
+    available: true,
     icon: <UserCheckIcon className="h-5 w-5" />,
   },
   {
     step: '04',
     title: 'Submit Milestones',
     description:
-      'Upload proposals, progress deliverables, and review rubric evaluations.',
-    available: false,
+      'Upload immutable document versions, exchange inline feedback replies, and review rubric grades.',
+    available: true,
     icon: <FileTextIcon className="h-5 w-5" />,
   },
   {
     step: '05',
     title: 'Complete Defense',
     description:
-      'Present completed projects to assigned defense panels and finalize grading.',
-    available: false,
+      'Present completed projects to scheduled defense panels and publish weighted semester grades.',
+    available: true,
     icon: <GraduationCapIcon className="h-5 w-5" />,
   },
 ]
 
-const AVAILABLE_CAPABILITIES = [
+const PLATFORM_CAPABILITIES = [
   {
     title: 'Role-Based Access & Profiles',
     description:
@@ -74,43 +74,46 @@ const AVAILABLE_CAPABILITIES = [
     icon: <ShieldCheckIcon className="h-5 w-5 text-university-600" />,
   },
   {
-    title: 'Faculty Directory & Discovery',
+    title: 'Faculty & Student Directories',
     description:
-      'Searchable directory of active faculty members displaying departments, designations, biographies, and research interests.',
+      'Searchable campus directories displaying departments, designations, biographies, live quota bars, and team status filters.',
     icon: <BookOpenIcon className="h-5 w-5 text-university-600" />,
   },
   {
-    title: 'Faculty Research Opportunities',
+    title: 'Research Opportunities Board',
     description:
-      'Faculty publish, edit, close, or reopen thesis topics with required skills and maximum team capacity for students to explore.',
+      'Faculty and student leaders publish, moderate, and review applications for thesis topics, research labs, and project openings.',
     icon: <TrendingUpIcon className="h-5 w-5 text-university-600" />,
   },
   {
     title: 'Student Team Formation',
     description:
-      'Department-policy-validated team creation, peer invitations, leadership transfer, and automatic DRAFT to FORMED status transitions.',
+      'Department-policy-validated team creation, direct invitations, team search join requests, and automatic DRAFT to FORMED state transitions.',
     icon: <UsersIcon className="h-5 w-5 text-university-600" />,
   },
-]
-
-const PLANNED_CAPABILITIES = [
   {
-    title: 'Supervision Requests & Matching',
+    title: 'Supervision Matching & Quotas',
     description:
-      'Apply to open faculty research opportunities and track advisor approvals.',
-    icon: <UserCheckIcon className="h-5 w-5 text-slate-600" />,
+      'Two-step supervision workflow with dynamic confirmed/reserved slot tracking, atomic locking, and team roster freeze safeguards.',
+    icon: <UserCheckIcon className="h-5 w-5 text-university-600" />,
   },
   {
-    title: 'Milestone Submissions & Rubrics',
+    title: 'Versioned Milestones & Feedback',
     description:
-      'Submit proposals and progress deliverables with structured faculty rubric feedback.',
-    icon: <ClipboardCheckIcon className="h-5 w-5 text-slate-600" />,
+      'Configurable term milestones with strictly immutable document version history and instant threaded inline feedback replies.',
+    icon: <FileTextIcon className="h-5 w-5 text-university-600" />,
   },
   {
-    title: 'Defense Panel Scheduling',
+    title: 'Rubric Grading & Distributions',
     description:
-      'Organize defense committees, presentation slots, and final project evaluations.',
-    icon: <CalendarIcon className="h-5 w-5 text-slate-600" />,
+      'Weighted team and individual criteria rubrics across milestones and defenses with live semester grade breakdowns.',
+    icon: <ClipboardCheckIcon className="h-5 w-5 text-university-600" />,
+  },
+  {
+    title: 'Defense Panels & Calendar',
+    description:
+      'Role-scoped defense scheduling, interactive academic calendar tracking, multi-panelist scoring, and completed supervision leaderboards.',
+    icon: <CalendarIcon className="h-5 w-5 text-university-600" />,
   },
 ]
 
@@ -580,7 +583,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Platform Capabilities Matrix (Implemented vs Planned) */}
+      {/* Platform Capabilities Matrix */}
       <section
         id="capabilities"
         className="border-t border-slate-200 bg-white py-14"
@@ -594,69 +597,44 @@ export function HomePage() {
               Built for University Governance &amp; Academic Clarity
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              Every module is introduced incrementally with strict role-based
-              access control. Below is what is live today alongside upcoming
-              development milestones.
+              Every core academic module runs end-to-end with strict role-based
+              access control, transactional quota safeguards, and real-time
+              Campus Intercom notifications.
             </p>
           </div>
 
-          <div className="space-y-8">
-            <div>
+          <div>
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-charcoal">
-                Available Capabilities
+                Live Platform Capabilities
               </h3>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {AVAILABLE_CAPABILITIES.map((cap) => (
-                  <div
-                    key={cap.title}
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-university-50">
-                        {cap.icon}
-                      </span>
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-                        Live
-                      </span>
-                    </div>
-                    <h4 className="mt-4 text-sm font-bold text-charcoal">
-                      {cap.title}
-                    </h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                      {cap.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                All Modules Active
+              </span>
             </div>
-
-            <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                Planned Upcoming Modules
-              </h3>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {PLANNED_CAPABILITIES.map((cap) => (
-                  <div
-                    key={cap.title}
-                    className="rounded-xl border border-dashed border-slate-300 bg-cool-grey/60 p-5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white ring-1 ring-slate-200">
-                        {cap.icon}
-                      </span>
-                      <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                        Upcoming
-                      </span>
-                    </div>
-                    <h4 className="mt-4 text-sm font-bold text-charcoal">
-                      {cap.title}
-                    </h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                      {cap.description}
-                    </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PLATFORM_CAPABILITIES.map((cap) => (
+                <div
+                  key={cap.title}
+                  data-card-tier="leaf"
+                  className="dashboard-card-surface rounded-xl border border-university-200/75 p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-university-50">
+                      {cap.icon}
+                    </span>
+                    <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                      Live
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <h4 className="mt-4 text-sm font-bold text-charcoal">
+                    {cap.title}
+                  </h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                    {cap.description}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

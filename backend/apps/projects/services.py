@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
+from django.http import Http404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -443,6 +444,44 @@ def _notify_users_on_commit(
     transaction.on_commit(_emit)
 
 
+def _validate_project_proposal_fields(
+    team: Team,
+    *,
+    title: str,
+    problem_summary: str,
+    project_type: str,
+) -> tuple[str, str, str]:
+    cleaned_title = ' '.join((title or '').strip().split())
+    if not cleaned_title:
+        raise ValidationError({'title': 'Project title is required.'})
+
+    cleaned_summary = (problem_summary or '').strip()
+    if not cleaned_summary:
+        raise ValidationError({'problem_summary': 'Problem summary is required.'})
+
+    if project_type not in (Project.Type.THESIS, Project.Type.CAPSTONE):
+        raise ValidationError({'project_type': 'Project type must be THESIS or CAPSTONE.'})
+
+    if project_type == Project.Type.THESIS:
+        ineligible = get_team_ineligible_thesis_members(team)
+        if ineligible:
+            names = ', '.join(
+                f'{entry["full_name"]} ({entry["batch_or_semester"]})'
+                for entry in ineligible
+            )
+            raise ValidationError(
+                {
+                    'project_type': (
+                        f'Only teams where every member is in the {MIN_THESIS_SEMESTER}th semester '
+                        f'or above may initialize a Thesis. Ineligible member(s): {names}. '
+                        'Your team can still initialize a Capstone project.'
+                    )
+                }
+            )
+
+    return cleaned_title, cleaned_summary, project_type
+
+
 @transaction.atomic
 def create_project(
     actor: StudentProfile,
@@ -499,33 +538,12 @@ def create_project(
             }
         )
 
-    cleaned_title = ' '.join((title or '').strip().split())
-    if not cleaned_title:
-        raise ValidationError({'title': 'Project title is required.'})
-
-    cleaned_summary = (problem_summary or '').strip()
-    if not cleaned_summary:
-        raise ValidationError({'problem_summary': 'Problem summary is required.'})
-
-    if project_type not in (Project.Type.THESIS, Project.Type.CAPSTONE):
-        raise ValidationError({'project_type': 'Project type must be THESIS or CAPSTONE.'})
-
-    if project_type == Project.Type.THESIS:
-        ineligible = get_team_ineligible_thesis_members(team)
-        if ineligible:
-            names = ', '.join(
-                f'{entry["full_name"]} ({entry["batch_or_semester"]})'
-                for entry in ineligible
-            )
-            raise ValidationError(
-                {
-                    'project_type': (
-                        f'Only teams where every member is in the {MIN_THESIS_SEMESTER}th semester '
-                        f'or above may initialize a Thesis. Ineligible member(s): {names}. '
-                        'Your team can still initialize a Capstone project.'
-                    )
-                }
-            )
+    cleaned_title, cleaned_summary, project_type = _validate_project_proposal_fields(
+        team,
+        title=title,
+        problem_summary=problem_summary,
+        project_type=project_type,
+    )
 
     source_opportunity = None
     if source_opportunity_id is not None:
@@ -586,6 +604,200 @@ def create_project(
             f'"{project.title}" for team "{team.name}".'
         ),
         link='/team',
+    )
+    return project
+
+
+def _get_teammate_users(team: Team, *, exclude_student_id: int) -> list[User]:
+    return [
+        m.student.user
+        for m in TeamMembership.objects.select_related('student__user').filter(
+            team=team,
+            is_active=True,
+        )
+        if m.student_id != exclude_student_id
+    ]
+
+
+@transaction.atomic
+def update_proposed_project(
+    *,
+    actor: StudentProfile,
+    project_id: int,
+    data: dict,
+) -> Project:
+    """Allow team leader to update proposal metadata before supervisor assignment."""
+    project = (
+        Project.objects.select_for_update(of=('self',))
+        .select_related('team', 'academic_term')
+        .filter(pk=project_id)
+        .first()
+    )
+    if project is None:
+        raise Http404('Project not found.')
+
+    team = Team.objects.select_for_update().filter(pk=project.team_id).first()
+    if team is None or team.status == TeamStatus.DISBANDED:
+        raise ValidationError({'detail': 'Disbanded teams cannot update projects.'})
+    if team.leader_id != actor.pk:
+        raise PermissionDenied('Only the team leader can update project proposal details.')
+
+    if (
+        project.status not in (Project.Status.TOPIC_PROPOSED, Project.Status.SUPERVISION_PENDING)
+        or SupervisionAssignment.objects.filter(project=project, is_active=True).exists()
+    ):
+        raise ValidationError(
+            {
+                'detail': (
+                    'Project proposal details can only be edited before a supervisor is assigned.'
+                )
+            }
+        )
+
+    next_title_raw = data.get('title', project.title)
+    next_summary_raw = data.get('problem_summary', project.problem_summary)
+    next_type_raw = data.get('project_type', project.project_type)
+    next_keywords = (
+        _clean_keywords(data['keywords'])
+        if 'keywords' in data
+        else list(project.keywords or [])
+    )
+
+    cleaned_title, cleaned_summary, validated_type = _validate_project_proposal_fields(
+        team,
+        title=next_title_raw,
+        problem_summary=next_summary_raw,
+        project_type=next_type_raw,
+    )
+
+    changed_fields: list[str] = []
+    if project.title != cleaned_title:
+        project.title = cleaned_title
+        changed_fields.append('title')
+    if project.problem_summary != cleaned_summary:
+        project.problem_summary = cleaned_summary
+        changed_fields.append('problem_summary')
+    if list(project.keywords or []) != next_keywords:
+        project.keywords = next_keywords
+        changed_fields.append('keywords')
+    if project.project_type != validated_type:
+        project.project_type = validated_type
+        changed_fields.append('project_type')
+
+    if changed_fields:
+        changed_fields.append('updated_at')
+        project.save(update_fields=changed_fields)
+
+        teammates = _get_teammate_users(team, exclude_student_id=actor.pk)
+        _notify_users_on_commit(
+            recipients=teammates,
+            actor=actor.user,
+            notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+            title=f'Project Proposal Updated: {project.title}',
+            message=(
+                f'{actor.user.full_name} updated the {project.get_project_type_display()} '
+                f'proposal details for "{project.title}".'
+            ),
+            link='/team',
+        )
+
+        affected_faculty = [
+            req.faculty.user
+            for req in SupervisionRequest.objects.select_related('faculty__user').filter(
+                project=project,
+                status__in=SupervisionRequest.OPEN_STATUSES,
+            )
+            if req.faculty.user.is_active
+        ]
+        _notify_users_on_commit(
+            recipients=affected_faculty,
+            actor=actor.user,
+            notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+            title=f'Proposal Updated: {project.title}',
+            message=(
+                f'Team "{team.name}" updated proposal details for "{project.title}".'
+            ),
+            link='/dashboard/faculty',
+        )
+
+    return project
+
+
+@transaction.atomic
+def withdraw_proposed_project(
+    *,
+    actor: StudentProfile,
+    project_id: int,
+) -> Project:
+    """
+    Withdraw a pre-assignment project proposal, auto-withdrawing open requests
+    and unlocking the team roster.
+    """
+    project = (
+        Project.objects.select_for_update(of=('self',))
+        .select_related('team', 'academic_term')
+        .filter(pk=project_id)
+        .first()
+    )
+    if project is None:
+        raise Http404('Project not found.')
+
+    team = Team.objects.select_for_update().filter(pk=project.team_id).first()
+    if team is None or team.status == TeamStatus.DISBANDED:
+        raise ValidationError({'detail': 'Disbanded teams cannot withdraw projects.'})
+    if team.leader_id != actor.pk:
+        raise PermissionDenied('Only the team leader can withdraw the project proposal.')
+
+    if (
+        project.status not in (Project.Status.TOPIC_PROPOSED, Project.Status.SUPERVISION_PENDING)
+        or SupervisionAssignment.objects.filter(project=project, is_active=True).exists()
+    ):
+        raise ValidationError(
+            {
+                'detail': (
+                    'Only pre-assignment project proposals can be withdrawn.'
+                )
+            }
+        )
+
+    open_requests = list(
+        SupervisionRequest.objects.select_for_update(of=('self',))
+        .select_related('faculty__user')
+        .filter(project=project, status__in=SupervisionRequest.OPEN_STATUSES)
+    )
+    now = timezone.now()
+    affected_faculty: list[User] = []
+    for req in open_requests:
+        req.status = SupervisionRequest.Status.WITHDRAWN
+        req.responded_at = now
+        req.save(update_fields=['status', 'responded_at'])
+        if req.faculty.user.is_active:
+            affected_faculty.append(req.faculty.user)
+
+    transition_project(project, Project.Status.WITHDRAWN)
+
+    teammates = _get_teammate_users(team, exclude_student_id=actor.pk)
+    _notify_users_on_commit(
+        recipients=teammates,
+        actor=actor.user,
+        notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+        title=f'Project Proposal Withdrawn: {project.title}',
+        message=(
+            f'{actor.user.full_name} withdrew the project proposal "{project.title}". '
+            'Your team roster is now unlocked and you can propose a new topic anytime.'
+        ),
+        link='/team',
+    )
+    _notify_users_on_commit(
+        recipients=affected_faculty,
+        actor=actor.user,
+        notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+        title=f'Supervision Request Closed: {project.title}',
+        message=(
+            f'Team "{team.name}" withdrew their project proposal "{project.title}". '
+            'Pending or reserved supervision requests for this topic were closed automatically.'
+        ),
+        link='/dashboard/faculty',
     )
     return project
 

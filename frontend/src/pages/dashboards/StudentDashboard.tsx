@@ -755,6 +755,10 @@ export function StudentDashboard() {
                 project={activeProject}
                 isLeader={Boolean(activeTeam?.is_leader)}
                 onProjectUpdated={(updated) => setActiveProject(updated)}
+                onProjectWithdrawn={() => {
+                  setActiveProject(null)
+                  void fetchMyTeam().then(setTeamData).catch(() => {})
+                }}
               />
             )}
 

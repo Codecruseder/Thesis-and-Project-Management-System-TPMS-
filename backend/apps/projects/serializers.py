@@ -366,6 +366,19 @@ class ProjectCreateSerializer(serializers.Serializer):
     )
 
 
+class ProjectUpdateSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=255, required=False)
+    problem_summary = serializers.CharField(required=False)
+    keywords = serializers.ListField(
+        child=serializers.CharField(max_length=60),
+        required=False,
+    )
+    project_type = serializers.ChoiceField(
+        choices=Project.Type.choices,
+        required=False,
+    )
+
+
 class SupervisionRequestCreateSerializer(serializers.Serializer):
     project_id = serializers.IntegerField(required=False, allow_null=True)
     faculty_id = serializers.IntegerField()

@@ -227,6 +227,13 @@ export interface CreateProjectPayload {
   source_opportunity_id?: number | null
 }
 
+export interface UpdateProjectPayload {
+  title?: string
+  problem_summary?: string
+  keywords?: string[]
+  project_type?: ProjectType
+}
+
 export interface CreateSupervisionRequestPayload {
   project_id?: number
   faculty_id: number

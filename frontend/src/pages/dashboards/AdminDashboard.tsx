@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { fetchRoleDashboard } from '../../api/auth'
+import {
+  NOTIFICATIONS_REFRESH_EVENT,
+  fetchRoleDashboard,
+} from '../../api/auth'
 import { fetchCoordinatorPendingAssignments } from '../../api/projects'
 import { DashboardLayout } from '../../components/DashboardLayout'
 import { AcademicCalendarCard } from '../../components/projects/AcademicCalendarCard'
@@ -17,7 +20,6 @@ import {
 } from '../../components/icons'
 import { getStaffNavItems } from '../../constants/staffNav'
 import { useAuth } from '../../context/useAuth'
-import type { RoleDashboardResponse } from '../../types/auth'
 import type { AcademicTerm, SupervisionRequest } from '../../types/project'
 
 export function AdminDashboard() {
@@ -37,8 +39,6 @@ export function AdminDashboard() {
       ? tabParam
       : 'overview'
 
-  const [dashboardData, setDashboardData] =
-    useState<RoleDashboardResponse | null>(null)
   const [pendingAssignments, setPendingAssignments] = useState<
     SupervisionRequest[]
   >([])
@@ -63,9 +63,8 @@ export function AdminDashboard() {
       fetchRoleDashboard('ADMIN'),
       fetchCoordinatorPendingAssignments(controller.signal).catch(() => null),
     ])
-      .then(([data, queueData]) => {
+      .then(([, queueData]) => {
         if (controller.signal.aborted) return
-        setDashboardData(data)
         if (queueData) {
           setPendingAssignments(queueData.pending_assignments)
           setActiveTerm(queueData.active_term)
@@ -88,6 +87,18 @@ export function AdminDashboard() {
       controller.abort()
     }
   }, [reloadNonce])
+
+  useEffect(() => {
+    const handleRefresh = () => {
+      setReloadNonce((n) => n + 1)
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+    window.addEventListener('focus', handleRefresh)
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+      window.removeEventListener('focus', handleRefresh)
+    }
+  }, [])
 
   return (
     <DashboardLayout
@@ -246,7 +257,7 @@ export function AdminDashboard() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               <section
                 data-card-tier="leaf"
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -274,7 +285,7 @@ export function AdminDashboard() {
 
               <section
                 data-card-tier="leaf"
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -307,7 +318,7 @@ export function AdminDashboard() {
 
               <section
                 data-card-tier="leaf"
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -335,7 +346,7 @@ export function AdminDashboard() {
 
               <section
                 data-card-tier="leaf"
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -363,7 +374,7 @@ export function AdminDashboard() {
 
               <section
                 data-card-tier="leaf"
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-6"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -386,11 +397,6 @@ export function AdminDashboard() {
                   >
                     Manage Admins
                   </Link>
-                  {dashboardData && (
-                    <span className="rounded-md bg-university-50 px-2 py-0.5 text-xs font-medium text-university-600">
-                      {dashboardData.role}
-                    </span>
-                  )}
                 </div>
               </section>
             </div>

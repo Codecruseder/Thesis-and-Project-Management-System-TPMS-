@@ -80,8 +80,8 @@ export function CoordinatorApprovalQueue({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+    <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs sm:p-7">
+      <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-university-50 text-university-600">
             <ShieldCheckIcon className="h-5 w-5" />

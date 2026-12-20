@@ -13,14 +13,11 @@ import {
 import { ProjectLifecycleBadge } from '../../components/projects/ProjectStatusBadge'
 import { getNavItemsForRole } from '../../constants/navForRole'
 import { useAuth } from '../../context/useAuth'
-import type { RoleDashboardResponse } from '../../types/auth'
 import type { DefenseSession } from '../../types/project'
 import { formatDepartmentLabel } from '../../utils/profile'
 
 export function DefensePanelDashboard() {
   const { user } = useAuth()
-  const [dashboardData, setDashboardData] =
-    useState<RoleDashboardResponse | null>(null)
   const [defenses, setDefenses] = useState<DefenseSession[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -32,9 +29,8 @@ export function DefensePanelDashboard() {
       fetchRoleDashboard('DEFENSE_PANEL'),
       fetchDefenses(controller.signal).catch(() => ({ defenses: [] })),
     ])
-      .then(([dash, defRes]) => {
+      .then(([, defRes]) => {
         if (controller.signal.aborted) return
-        setDashboardData(dash)
         setDefenses(defRes.defenses)
       })
       .catch((err: unknown) => {
@@ -86,11 +82,6 @@ export function DefensePanelDashboard() {
                 Inspect final team deliverables, record weighted team &amp; individual rubric marks, and finalize senior thesis/capstone evaluations.
               </p>
             </div>
-            {dashboardData && (
-              <span className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
-                Role Active: {dashboardData.role}
-              </span>
-            )}
           </div>
         </section>
 
@@ -107,7 +98,7 @@ export function DefensePanelDashboard() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div
             data-card-tier="leaf"
-            className="rounded-2xl border border-slate-200/85 bg-white p-5"
+            className="dashboard-card-surface rounded-2xl border border-university-200/75 border-t-[3px] border-t-university-600 p-5"
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Active Assignments
@@ -121,7 +112,7 @@ export function DefensePanelDashboard() {
           </div>
           <div
             data-card-tier="leaf"
-            className="rounded-2xl border border-slate-200/85 bg-white p-5"
+            className="dashboard-card-surface rounded-2xl border border-university-200/75 border-t-[3px] border-t-amber-500 p-5"
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Needs Your Rubric
@@ -135,7 +126,7 @@ export function DefensePanelDashboard() {
           </div>
           <div
             data-card-tier="leaf"
-            className="rounded-2xl border border-slate-200/85 bg-white p-5"
+            className="dashboard-card-surface rounded-2xl border border-university-200/75 border-t-[3px] border-t-emerald-500 p-5"
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Completed Defenses
@@ -152,18 +143,18 @@ export function DefensePanelDashboard() {
         {/* Assigned Defense Sessions List */}
         <section
           data-card-tier="parent"
-          className="rounded-2xl border border-slate-200/85 bg-white p-6 sm:p-7"
+          className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 sm:p-7"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-university-50 text-university-600">
                 <ClipboardCheckIcon className="h-4.5 w-4.5" />
               </span>
               <div>
-                <h3 className="text-base font-bold text-charcoal">
+                <h3 className="text-base font-bold text-navy-950">
                   Assigned Thesis &amp; Capstone Defenses
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   Open any session to download team deliverables and score rubric criteria
                 </p>
               </div>

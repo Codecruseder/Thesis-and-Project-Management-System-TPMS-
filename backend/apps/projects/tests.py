@@ -1108,3 +1108,218 @@ class ProjectSupervisionLifecycleTests(APITestCase):
         )
         self.assertEqual(later_conf.data['quota']['confirmed_load'], 1)
         self.assertEqual(later_conf.data['quota']['reserved_load'], 0)
+
+    def test_leader_can_edit_proposed_project_and_blocks_invalid_cases(self):
+        self._create_formed_team(self.s1, self.s3, name='Proposal Edit Team')
+        self.client.force_authenticate(user=self.s1_user)
+        create_resp = self.client.post(
+            self.projects_url,
+            {
+                'title': 'Initial Capstone Draft',
+                'problem_summary': 'Initial summary text.',
+                'keywords': ['Draft'],
+                'project_type': 'CAPSTONE',
+            },
+            format='json',
+        )
+        self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
+        project_id = create_resp.data['project']['id']
+        detail_url = reverse('project-detail', args=[project_id])
+
+        # Non-leader cannot PATCH
+        self.client.force_authenticate(user=self.s3_user)
+        non_leader_patch = self.client.patch(
+            detail_url,
+            {'title': 'Hijack Title'},
+            format='json',
+        )
+        self.assertEqual(non_leader_patch.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Leader cannot switch CAPSTONE -> THESIS while 7th-semester member is present
+        self.client.force_authenticate(user=self.s1_user)
+        bad_thesis_patch = self.client.patch(
+            detail_url,
+            {'project_type': 'THESIS'},
+            format='json',
+        )
+        self.assertEqual(bad_thesis_patch.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('Charlie Seventh', str(bad_thesis_patch.data))
+
+        # Send a supervision request so we also verify pending faculty receives update alert
+        req_resp = self.client.post(
+            self.sup_requests_url,
+            {'faculty_id': self.f1.pk, 'pitch_message': 'Please supervise us.'},
+            format='json',
+        )
+        self.assertEqual(req_resp.status_code, status.HTTP_201_CREATED)
+        req_id = req_resp.data['supervision_request']['id']
+
+        with self.captureOnCommitCallbacks(execute=True):
+            ok_patch = self.client.patch(
+                detail_url,
+                {
+                    'title': 'Refined Capstone Title',
+                    'problem_summary': 'Updated problem statement with evaluation scope.',
+                    'keywords': ['Edge AI', 'Healthcare', 'PyTorch'],
+                },
+                format='json',
+            )
+        self.assertEqual(ok_patch.status_code, status.HTTP_200_OK)
+        self.assertEqual(ok_patch.data['project']['title'], 'Refined Capstone Title')
+        self.assertEqual(
+            ok_patch.data['project']['keywords'],
+            ['Edge AI', 'Healthcare', 'PyTorch'],
+        )
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.s3_user,
+                notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+                title__startswith='Project Proposal Updated:',
+            ).exists()
+        )
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.f1_user,
+                notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+                title__startswith='Proposal Updated:',
+            ).exists()
+        )
+
+        # Faculty confirms directly -> post-assignment editing must be blocked with 400
+        self.client.force_authenticate(user=self.f1_user)
+        accept_resp = self.client.post(
+            reverse('supervision-request-respond', args=[req_id]),
+            {'action': 'accept', 'self_confirm': True, 'note': 'Confirmed!'},
+            format='json',
+        )
+        self.assertEqual(accept_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            accept_resp.data['project']['status'],
+            Project.Status.SUPERVISOR_ASSIGNED,
+        )
+
+        self.client.force_authenticate(user=self.s1_user)
+        post_assign_patch = self.client.patch(
+            detail_url,
+            {'title': 'Should Not Edit After Assignment'},
+            format='json',
+        )
+        self.assertEqual(post_assign_patch.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_withdraw_proposed_project_releases_quota_unlocks_roster_and_allows_reinit(self):
+        self._create_formed_team(self.s1, self.s2, name='Withdraw Reset Team')
+        self.client.force_authenticate(user=self.s1_user)
+        create_resp = self.client.post(
+            self.projects_url,
+            {
+                'title': 'Proposal To Withdraw',
+                'problem_summary': 'Will be withdrawn before coordinator approval.',
+                'project_type': 'CAPSTONE',
+            },
+            format='json',
+        )
+        self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
+        project_id = create_resp.data['project']['id']
+        withdraw_url = reverse('project-withdraw', args=[project_id])
+
+        # Submit supervision request and have faculty accept (reserving 1 slot)
+        req_resp = self.client.post(
+            self.sup_requests_url,
+            {'faculty_id': self.f1.pk, 'pitch_message': 'Requesting review.'},
+            format='json',
+        )
+        self.assertEqual(req_resp.status_code, status.HTTP_201_CREATED)
+        req_id = req_resp.data['supervision_request']['id']
+
+        self.client.force_authenticate(user=self.f1_user)
+        acc_resp = self.client.post(
+            reverse('supervision-request-respond', args=[req_id]),
+            {'action': 'accept', 'note': 'Reserved slot'},
+            format='json',
+        )
+        self.assertEqual(acc_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(acc_resp.data['quota']['reserved_load'], 1)
+
+        # Team roster is locked while proposal is active
+        self.client.force_authenticate(user=self.s2_user)
+        locked_leave = self.client.post(reverse('team-leave'), format='json')
+        self.assertEqual(locked_leave.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Non-leader cannot withdraw the project
+        non_leader_withdraw = self.client.post(withdraw_url, format='json')
+        self.assertEqual(non_leader_withdraw.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Leader withdraws project -> releases faculty slot, notifies s2 & f1, unlocks roster
+        self.client.force_authenticate(user=self.s1_user)
+        with self.captureOnCommitCallbacks(execute=True):
+            withdraw_resp = self.client.post(withdraw_url, format='json')
+        self.assertEqual(withdraw_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(withdraw_resp.data['project']['status'], Project.Status.WITHDRAWN)
+
+        sup_req = SupervisionRequest.objects.get(pk=req_id)
+        self.assertEqual(sup_req.status, SupervisionRequest.Status.WITHDRAWN)
+
+        # Faculty reserved quota released immediately
+        self.client.force_authenticate(user=self.f1_user)
+        faculty_state = self.client.get(reverse('faculty-my-supervisions'))
+        self.assertEqual(faculty_state.status_code, status.HTTP_200_OK)
+        self.assertEqual(faculty_state.data['quota']['reserved_load'], 0)
+
+        # Teammate and faculty notified
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.s2_user,
+                notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+                title__startswith='Project Proposal Withdrawn:',
+            ).exists()
+        )
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.f1_user,
+                notification_type=NotificationType.PROJECT_STATUS_UPDATED,
+                title__startswith='Supervision Request Closed:',
+            ).exists()
+        )
+
+        # Student my-project returns null + can_initialize=True -> can re-initialize new topic
+        self.client.force_authenticate(user=self.s1_user)
+        my_after = self.client.get(self.my_project_url)
+        self.assertEqual(my_after.status_code, status.HTTP_200_OK)
+        self.assertIsNone(my_after.data['project'])
+        self.assertTrue(my_after.data['can_initialize'])
+
+        reinit_resp = self.client.post(
+            self.projects_url,
+            {
+                'title': 'Fresh New Thesis Topic',
+                'problem_summary': 'Clean topic after withdrawal.',
+                'project_type': 'THESIS',
+            },
+            format='json',
+        )
+        self.assertEqual(reinit_resp.status_code, status.HTTP_201_CREATED)
+
+        # Now test roster unlock in another fresh team (after withdrawing without reinit)
+        team2 = self._create_formed_team(self.s4, self.s5, name='Roster Unlock Team')
+        self.client.force_authenticate(user=self.s4_user)
+        p2 = self.client.post(
+            self.projects_url,
+            {
+                'title': 'Temporary Proposal',
+                'problem_summary': 'Withdraw to unlock.',
+                'project_type': 'CAPSTONE',
+            },
+            format='json',
+        )
+        self.assertEqual(p2.status_code, status.HTTP_201_CREATED)
+        w2 = self.client.post(
+            reverse('project-withdraw', args=[p2.data['project']['id']]),
+            format='json',
+        )
+        self.assertEqual(w2.status_code, status.HTTP_200_OK)
+
+        self.client.force_authenticate(user=self.s5_user)
+        unlocked_leave = self.client.post(reverse('team-leave'), format='json')
+        self.assertEqual(unlocked_leave.status_code, status.HTTP_200_OK)
+        team2.refresh_from_db()
+        self.assertEqual(team2.status, TeamStatus.DRAFT)

@@ -23,6 +23,7 @@ interface CalendarEventItem {
 interface AcademicCalendarCardProps {
   activeTerm?: AcademicTerm | null
   onOpenTemplatesTab?: () => void
+  schedulePath?: string
 }
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
@@ -37,6 +38,7 @@ function toLocalDateKey(date: Date): string {
 export function AcademicCalendarCard({
   activeTerm = null,
   onOpenTemplatesTab,
+  schedulePath = '/admin/defenses',
 }: AcademicCalendarCardProps) {
   const [today] = useState(() => new Date())
   const todayKey = toLocalDateKey(today)
@@ -228,7 +230,7 @@ export function AcademicCalendarCard({
     <section
       data-card-tier="leaf"
       aria-label="Academic and Defense Calendar"
-      className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-5"
+      className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-5"
     >
       <div>
         {/* Card Header */}
@@ -434,7 +436,7 @@ export function AcademicCalendarCard({
             </span>
           </div>
           <Link
-            to="/admin/defenses"
+            to={schedulePath}
             className="font-semibold text-university-600 hover:underline"
           >
             Schedule &rarr;

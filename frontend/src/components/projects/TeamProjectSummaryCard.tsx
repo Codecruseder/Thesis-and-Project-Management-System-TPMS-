@@ -6,7 +6,10 @@ import type { ProjectDetail } from '../../types/project'
 import { UserAvatar } from '../UserAvatar'
 import {
   BookOpenIcon,
+  CalendarIcon,
   FileTextIcon,
+  PencilIcon,
+  TrashIcon,
   TrendingUpIcon,
   UserCheckIcon,
 } from '../icons'
@@ -15,21 +18,38 @@ import {
   ProjectLifecycleBadge,
   SupervisionRequestStatusBadge,
 } from './ProjectStatusBadge'
+import { EditProposalModal, WithdrawProposalModal } from './ProposalActionModals'
 import { QuotaProgressBar } from './QuotaProgressBar'
 
 interface TeamProjectSummaryCardProps {
   project: ProjectDetail
   isLeader: boolean
   onProjectUpdated: (project: ProjectDetail) => void
+  onProjectWithdrawn?: () => void
 }
 
 export function TeamProjectSummaryCard({
   project,
   isLeader,
   onProjectUpdated,
+  onProjectWithdrawn,
 }: TeamProjectSummaryCardProps) {
   const [withdrawingId, setWithdrawingId] = useState<number | null>(null)
+  const [editingProposal, setEditingProposal] = useState(false)
+  const [withdrawingProposal, setWithdrawingProposal] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const canModifyProposal =
+    isLeader &&
+    (project.status === 'TOPIC_PROPOSED' ||
+      project.status === 'SUPERVISION_PENDING') &&
+    !project.active_assignment
+
+  const hasDefenseView = [
+    'DEFENSE_SCHEDULED',
+    'DEFENSE_EVALUATION',
+    'COMPLETED',
+  ].includes(project.status)
 
   const handleWithdraw = async (requestId: number) => {
     setWithdrawingId(requestId)
@@ -70,16 +90,47 @@ export function TeamProjectSummaryCard({
         </div>
 
         {project.active_assignment ? (
-          <Link
-            to="/submissions"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700"
-          >
-            <FileTextIcon className="h-3.5 w-3.5" />
-            Open Submissions
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/submissions"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700"
+            >
+              <FileTextIcon className="h-3.5 w-3.5" />
+              Open Submissions
+            </Link>
+            {hasDefenseView && (
+              <Link
+                to="/defense-schedule"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-university-200 bg-white px-3.5 py-2 text-xs font-semibold text-navy-950 transition hover:bg-university-50 hover:text-university-700"
+              >
+                <CalendarIcon className="h-3.5 w-3.5" />
+                Defense Schedule
+              </Link>
+            )}
+          </div>
         ) : (
           isLeader && (
             <div className="flex flex-wrap gap-2">
+              {canModifyProposal && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setEditingProposal(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-charcoal transition hover:bg-cool-grey"
+                  >
+                    <PencilIcon className="h-3.5 w-3.5" />
+                    Edit Proposal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawingProposal(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                  >
+                    <TrashIcon className="h-3.5 w-3.5" />
+                    Withdraw
+                  </button>
+                </>
+              )}
               <Link
                 to="/faculty"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700"
@@ -325,6 +376,24 @@ export function TeamProjectSummaryCard({
           </ul>
         )}
       </div>
+
+      {editingProposal && (
+        <EditProposalModal
+          project={project}
+          onClose={() => setEditingProposal(false)}
+          onSaved={(updated) => onProjectUpdated(updated)}
+        />
+      )}
+
+      {withdrawingProposal && (
+        <WithdrawProposalModal
+          project={project}
+          onClose={() => setWithdrawingProposal(false)}
+          onWithdrawn={() => {
+            onProjectWithdrawn?.()
+          }}
+        />
+      )}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { NOTIFICATIONS_REFRESH_EVENT } from '../../api/auth'
 import { fetchMyProject } from '../../api/projects'
 import {
   acceptTeamInvitation,
@@ -111,8 +112,18 @@ export function MyTeamPage() {
         }
       })
 
-    return () => controller.abort()
-  }, [])
+    const handleRefresh = () => {
+      void loadMyTeam().catch(() => {})
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+    window.addEventListener('focus', handleRefresh)
+
+    return () => {
+      controller.abort()
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+      window.removeEventListener('focus', handleRefresh)
+    }
+  }, [loadMyTeam])
 
   const handleRetry = () => {
     setLoading(true)
@@ -557,6 +568,9 @@ export function MyTeamPage() {
                       ? { ...prev, project: updated, can_initialize: false }
                       : prev,
                   )
+                  void loadMyTeam()
+                }}
+                onProjectWithdrawn={() => {
                   void loadMyTeam()
                 }}
               />

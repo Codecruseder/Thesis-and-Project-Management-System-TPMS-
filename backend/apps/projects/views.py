@@ -33,6 +33,7 @@ from .serializers import (
     ProjectCreateSerializer,
     ProjectOpportunityBriefSerializer,
     ProjectSerializer,
+    ProjectUpdateSerializer,
     SupervisionAssignmentSerializer,
     SupervisionFacultySummarySerializer,
     SupervisionRequestCreateSerializer,
@@ -49,7 +50,9 @@ from .services import (
     require_coordinator_for_department,
     require_coordinator_or_admin_scope,
     respond_to_supervision_request,
+    update_proposed_project,
     with_faculty_quota_annotations,
+    withdraw_proposed_project,
     withdraw_supervision_request,
 )
 
@@ -248,6 +251,39 @@ class ProjectDetailView(APIView):
 
         return Response(
             {'project': ProjectSerializer(project).data},
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request, pk: int):
+        if request.user.role != UserRole.STUDENT:
+            raise PermissionDenied('Only team leaders can edit a project proposal.')
+        student = get_student_profile_or_error(request.user)
+        serializer = ProjectUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        project = update_proposed_project(
+            actor=student,
+            project_id=pk,
+            data=serializer.validated_data,
+        )
+        return Response(
+            {'project': ProjectSerializer(project).data},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProjectWithdrawView(APIView):
+    """Allow team leader to withdraw a pre-assignment project proposal."""
+
+    permission_classes = [IsAuthenticated, IsStudent]
+
+    def post(self, request, pk: int):
+        student = get_student_profile_or_error(request.user)
+        project = withdraw_proposed_project(actor=student, project_id=pk)
+        return Response(
+            {
+                'project': ProjectSerializer(project).data,
+                'message': f'Project "{project.title}" has been withdrawn and your team roster is unlocked.',
+            },
             status=status.HTTP_200_OK,
         )
 

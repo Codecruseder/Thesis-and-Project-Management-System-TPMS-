@@ -32,6 +32,7 @@ import type {
   SupervisionFacultySummary,
   SupervisionRequest,
   SupervisionRequestsListResponse,
+  UpdateProjectPayload,
 } from '../types/project'
 
 export async function fetchMyProject(
@@ -66,6 +67,34 @@ export async function fetchProjectDetail(
     },
   )
   return data.project
+}
+
+export async function updateProject(
+  id: number,
+  payload: UpdateProjectPayload,
+): Promise<{ project: ProjectDetail }> {
+  const data = await apiRequest<{ project: ProjectDetail }>(
+    `/api/projects/${id}/`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
+  notifyNotificationsChanged()
+  return data
+}
+
+export async function withdrawProject(
+  id: number,
+): Promise<{ project: ProjectDetail; message: string }> {
+  const data = await apiRequest<{ project: ProjectDetail; message: string }>(
+    `/api/projects/${id}/withdraw/`,
+    {
+      method: 'POST',
+    },
+  )
+  notifyNotificationsChanged()
+  return data
 }
 
 export async function fetchSupervisionRequests(

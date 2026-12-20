@@ -1,10 +1,13 @@
+import { useEffect } from 'react'
 import {
   BrowserRouter,
   Navigate,
   Outlet,
   Route,
   Routes,
+  useLocation,
 } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Footer } from './components/Footer'
 import { Navbar } from './components/Navbar'
 import { ProtectedRoute } from './components/ProtectedRoute'
@@ -53,32 +56,35 @@ function StandardShell() {
   )
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [pathname])
+
+  return null
+}
+
 function App() {
   useGlobal3DHover()
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
-        <Routes>
-          <Route element={<StandardShell />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route
-              path="/reset-password/:uid/:token"
-              element={<ResetPasswordPage />}
-            />
-
-            <Route
-              path="/dashboard/defense-panel"
-              element={
-                <ProtectedRoute allowedRoles={['DEFENSE_PANEL']}>
-                  <DefensePanelDashboard />
-                </ProtectedRoute>
-              }
-            />
-          </Route>
+        <ErrorBoundary>
+          <Routes>
+            <Route element={<StandardShell />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route
+                path="/reset-password/:uid/:token"
+                element={<ResetPasswordPage />}
+              />
+            </Route>
 
           {/* Profile routes render inside DashboardLayout for sidebar roles */}
           <Route
@@ -213,6 +219,16 @@ function App() {
             }
           />
 
+          {/* Defense Panel Dashboard */}
+          <Route
+            path="/dashboard/defense-panel"
+            element={
+              <ProtectedRoute allowedRoles={['DEFENSE_PANEL']}>
+                <DefensePanelDashboard />
+              </ProtectedRoute>
+            }
+          />
+
           {/* Faculty Dashboard, Running Projects & Opportunity Management */}
           <Route
             path="/dashboard/faculty"
@@ -306,7 +322,8 @@ function App() {
           />
 
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   )

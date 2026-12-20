@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { fetchRoleDashboard } from '../../api/auth'
+import {
+  NOTIFICATIONS_REFRESH_EVENT,
+  fetchRoleDashboard,
+} from '../../api/auth'
 import { fetchCoordinatorPendingAssignments } from '../../api/projects'
 import { DashboardLayout } from '../../components/DashboardLayout'
+import { AcademicCalendarCard } from '../../components/projects/AcademicCalendarCard'
 import { CoordinatorApprovalQueue } from '../../components/projects/CoordinatorApprovalQueue'
 import { DefenseSchedulerPanel } from '../../components/projects/DefenseSchedulerPanel'
 import { MilestoneTemplatesManager } from '../../components/projects/MilestoneTemplatesManager'
 import { RubricsManager } from '../../components/projects/RubricsManager'
-import { UsersIcon } from '../../components/icons'
+import { CalendarIcon, UsersIcon } from '../../components/icons'
 import { getStaffNavItems } from '../../constants/staffNav'
 import { useAuth } from '../../context/useAuth'
-import type { RoleDashboardResponse } from '../../types/auth'
 import type { AcademicTerm, SupervisionRequest } from '../../types/project'
 
 type CoordinatorTab = 'overview' | 'templates' | 'rubrics' | 'defenses'
@@ -36,8 +39,6 @@ export function CoordinatorDashboard() {
     }
   }
 
-  const [dashboardData, setDashboardData] =
-    useState<RoleDashboardResponse | null>(null)
   const [pendingAssignments, setPendingAssignments] = useState<
     SupervisionRequest[]
   >([])
@@ -52,9 +53,8 @@ export function CoordinatorDashboard() {
       fetchRoleDashboard('COORDINATOR'),
       fetchCoordinatorPendingAssignments(controller.signal).catch(() => null),
     ])
-      .then(([data, queueData]) => {
+      .then(([, queueData]) => {
         if (controller.signal.aborted) return
-        setDashboardData(data)
         if (queueData) {
           setPendingAssignments(queueData.pending_assignments)
           setActiveTerm(queueData.active_term)
@@ -77,6 +77,18 @@ export function CoordinatorDashboard() {
       controller.abort()
     }
   }, [reloadNonce])
+
+  useEffect(() => {
+    const handleRefresh = () => {
+      setReloadNonce((n) => n + 1)
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+    window.addEventListener('focus', handleRefresh)
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
+      window.removeEventListener('focus', handleRefresh)
+    }
+  }, [])
 
   return (
     <DashboardLayout
@@ -205,8 +217,11 @@ export function CoordinatorDashboard() {
               }}
             />
 
-            <div className="grid gap-6 md:grid-cols-2">
-              <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <section
+                data-card-tier="leaf"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-base font-semibold text-charcoal">
@@ -232,26 +247,40 @@ export function CoordinatorDashboard() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-charcoal">
-                    Upcoming Coordinator Modules
-                  </h3>
-                  {dashboardData && (
-                    <span className="rounded-md bg-university-50 px-2 py-0.5 text-xs font-medium text-university-600">
-                      RBAC Active: {dashboardData.role}
-                    </span>
-                  )}
+              <section
+                data-card-tier="leaf"
+                className="dashboard-card-surface flex flex-col justify-between rounded-2xl border border-university-200/75 p-6"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-charcoal">
+                      Defense Scheduling
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {authorizedDepartment
+                        ? `Schedule final defenses, assign evaluation panels, and finalize grades in ${authorizedDepartment}.`
+                        : 'Schedule final defenses, assign evaluation panels, and finalize completed project grades.'}
+                    </p>
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                    <CalendarIcon className="h-5 w-5" />
+                  </span>
                 </div>
-                <ul className="mt-3 space-y-2 text-sm text-slate-600">
-                  {(dashboardData?.upcoming_modules ?? []).map((item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-university-600" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/coordinator/defenses"
+                    className="inline-flex rounded-lg bg-university-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-university-700"
+                  >
+                    Open Defense Schedule
+                  </Link>
+                </div>
               </section>
+
+              <AcademicCalendarCard
+                activeTerm={activeTerm}
+                onOpenTemplatesTab={() => switchTab('templates')}
+                schedulePath="/coordinator/defenses"
+              />
             </div>
           </>
         )}
