@@ -70,6 +70,7 @@ export function FacultyQuotaBadge({
   reservedLoad,
   usedSlots,
   showBreakdown = false,
+  tone = 'light',
   className = '',
 }: {
   availableSlots?: number
@@ -78,6 +79,7 @@ export function FacultyQuotaBadge({
   reservedLoad?: number
   usedSlots?: number
   showBreakdown?: boolean
+  tone?: 'light' | 'dark'
   className?: string
 }) {
   const max = maxQuota ?? 5
@@ -94,14 +96,19 @@ export function FacultyQuotaBadge({
       ? `${confirmedLoad ?? 0} confirmed, ${reservedLoad ?? 0} reserved of ${max} max`
       : undefined
 
+  const badgeColors =
+    tone === 'dark'
+      ? isFull
+        ? 'bg-rose-400/20 text-rose-100 ring-1 ring-rose-300/35'
+        : 'bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-300/35'
+      : isFull
+        ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+        : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+
   return (
     <span
       title={breakdownTitle}
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ${
-        isFull
-          ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-          : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-      } ${className}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ${badgeColors} ${className}`}
     >
       {available} / {max} slots available
       {showBreakdown && (confirmedLoad !== undefined || reservedLoad !== undefined)

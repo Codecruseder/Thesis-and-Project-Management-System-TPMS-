@@ -68,23 +68,23 @@ export function FacultyAcademicSections({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {/* 1. Research Interests — Top-Down Standard Boxed List */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+        <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-university-50 text-university-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-university-600 to-navy-950 text-white shadow-xs">
               <BookOpenIcon className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-charcoal">
+              <h3 className="text-base font-bold text-navy-950">
                 Research Interests
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Core focus areas and thesis advising specializations
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-university-50 px-2.5 py-1 text-xs font-semibold text-university-700">
+            <span className="rounded-full bg-university-50 px-2.5 py-1 text-xs font-semibold text-university-700 ring-1 ring-university-200/80">
               {researchInterests.length}{' '}
               {researchInterests.length === 1 ? 'Topic' : 'Topics'}
             </span>
@@ -97,7 +97,7 @@ export function FacultyAcademicSections({
             {researchInterests.map((interest, idx) => (
               <li
                 key={`${interest}-${idx}`}
-                className="info-box-3d flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-cool-grey/60 px-4 py-3"
+                className="info-box-3d flex items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-white/95 px-4 py-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-university-600 text-xs font-bold text-white tabular-nums">
@@ -114,7 +114,7 @@ export function FacultyAcademicSections({
             ))}
           </ul>
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-cool-grey/50 p-5 text-center">
+          <div className="mt-4 rounded-xl border border-dashed border-university-200/80 bg-white/75 p-5 text-center">
             <p className="text-sm text-slate-500">
               No research interests listed yet.
             </p>
@@ -131,23 +131,23 @@ export function FacultyAcademicSections({
       </section>
 
       {/* 2. Education & Degrees */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+        <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-university-50 text-university-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-600 to-university-700 text-white shadow-xs">
               <GraduationCapIcon className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-charcoal">
+              <h3 className="text-base font-bold text-navy-950">
                 Education &amp; Degrees
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Academic qualifications and university institute credentials
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-university-50 px-2.5 py-1 text-xs font-semibold text-university-700">
+            <span className="rounded-full bg-university-50 px-2.5 py-1 text-xs font-semibold text-university-700 ring-1 ring-university-200/80">
               {education.length}{' '}
               {education.length === 1 ? 'Degree' : 'Degrees'}
             </span>
@@ -164,7 +164,7 @@ export function FacultyAcademicSections({
               return (
                 <li
                   key={`${edu.degree}-${edu.institution}-${idx}`}
-                  className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey/60 p-4"
+                  className="info-box-3d rounded-xl border border-slate-200/85 bg-white/95 p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -176,7 +176,7 @@ export function FacultyAcademicSections({
                       </p>
                     </div>
                     {span && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 tabular-nums">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 tabular-nums">
                         <CalendarIcon className="h-3 w-3 text-slate-400" />
                         {span}
                       </span>
@@ -192,7 +192,7 @@ export function FacultyAcademicSections({
             })}
           </ul>
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-cool-grey/50 p-5 text-center">
+          <div className="mt-4 rounded-xl border border-dashed border-university-200/80 bg-white/75 p-5 text-center">
             <p className="text-sm text-slate-500">
               No education or degree records added yet.
             </p>
@@ -209,23 +209,23 @@ export function FacultyAcademicSections({
       </section>
 
       {/* 3. Academic Achievements & Honors */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+        <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-amber-100/90 bg-gradient-to-r from-[#fef6e7] via-[#fffaf0] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-xs">
               <TrophyIcon className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-charcoal">
+              <h3 className="text-base font-bold text-navy-950">
                 Achievements &amp; Honors
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Research awards, grants, best paper honors, and fellowships
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/80">
               {achievements.length} Listed
             </span>
             <SectionEditLink href={editHref} />
@@ -237,7 +237,7 @@ export function FacultyAcademicSections({
             {achievements.map((item, idx) => (
               <li
                 key={`${item.title}-${idx}`}
-                className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey/60 p-4"
+                className="info-box-3d rounded-xl border border-slate-200/85 bg-white/95 p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-2.5">
@@ -256,7 +256,7 @@ export function FacultyAcademicSections({
                     </div>
                   </div>
                   {item.year && (
-                    <span className="shrink-0 rounded-md bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 tabular-nums">
+                    <span className="shrink-0 rounded-md bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 tabular-nums">
                       {item.year}
                     </span>
                   )}
@@ -270,7 +270,7 @@ export function FacultyAcademicSections({
             ))}
           </ul>
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-cool-grey/50 p-5 text-center">
+          <div className="mt-4 rounded-xl border border-dashed border-university-200/80 bg-white/75 p-5 text-center">
             <p className="text-sm text-slate-500">
               No achievements recorded yet.
             </p>
@@ -287,23 +287,23 @@ export function FacultyAcademicSections({
       </section>
 
       {/* 4. Verified Certificates */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+        <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100/90 bg-gradient-to-r from-[#eafaf3] via-[#f3fcf8] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs">
               <BadgeCheckIcon className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-charcoal">
+              <h3 className="text-base font-bold text-navy-950">
                 Verified Certificates
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Accredited certifications, specializations, and credential IDs
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
               {verifiedCertificates.length} Certificates
             </span>
             <SectionEditLink href={editHref} />
@@ -317,7 +317,7 @@ export function FacultyAcademicSections({
               return (
                 <li
                   key={`${cert.name}-${cert.credential_id}-${idx}`}
-                  className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey/60 p-4"
+                  className="info-box-3d rounded-xl border border-slate-200/85 bg-white/95 p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">

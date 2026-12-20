@@ -204,89 +204,95 @@ export function FacultyDashboard() {
         <div className="grid gap-6 lg:grid-cols-12">
           <section
             data-card-tier="parent"
-            className="rounded-2xl border border-slate-200/85 bg-white p-6 lg:col-span-7"
+            className="dashboard-gradient-blue flex flex-col justify-between rounded-2xl border border-white/15 p-6 text-white lg:col-span-7"
           >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3.5">
-                <UserAvatar
-                  src={getUserProfilePicture(user)}
-                  firstName={user?.first_name}
-                  lastName={user?.last_name}
-                  email={user?.email}
-                  size="lg"
-                  shape="rounded"
-                  tone="navy"
-                />
-                <div>
-                  <h3 className="text-base font-semibold text-charcoal">
-                    Faculty Profile Summary
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {formatTitleCase(profile?.designation) || 'Faculty Member'}
-                    {profile?.department
-                      ? ` · ${formatDepartmentLabel(profile.department)}`
-                      : ''}
-                  </p>
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-4">
+                <div className="flex items-center gap-3.5">
+                  <UserAvatar
+                    src={getUserProfilePicture(user)}
+                    firstName={user?.first_name}
+                    lastName={user?.last_name}
+                    email={user?.email}
+                    size="lg"
+                    shape="rounded"
+                    tone="soft"
+                    className="shadow-md ring-2 ring-white/30"
+                  />
+                  <div>
+                    <h3 className="text-base font-bold text-white sm:text-lg">
+                      Faculty Profile Summary
+                    </h3>
+                    <p className="text-xs font-medium text-sky-200/90">
+                      {formatTitleCase(profile?.designation) || 'Faculty Member'}
+                      {profile?.department
+                        ? ` · ${formatDepartmentLabel(profile.department)}`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Link
+                    to="/profile"
+                    className="text-sm font-medium text-sky-100 transition hover:text-white"
+                  >
+                    View Profile
+                  </Link>
+                  <Link
+                    to="/profile/edit"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+                  >
+                    <PencilIcon className="h-3.5 w-3.5" />
+                    Edit Profile
+                  </Link>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  to="/profile"
-                  className="text-sm font-medium text-slate-600 transition hover:text-university-600"
-                >
-                  View Profile
-                </Link>
-                <Link
-                  to="/profile/edit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-university-50 px-3 py-1.5 text-sm font-semibold text-university-700 transition hover:bg-university-100"
-                >
-                  <PencilIcon className="h-3.5 w-3.5" />
-                  Edit Profile
-                </Link>
-              </div>
-            </div>
 
-            <dl className="mt-4 grid gap-4 rounded-xl border border-slate-200/70 bg-slate-50/80 p-4 text-sm ring-1 ring-slate-900/5 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-medium text-slate-500">
-                  Department
-                </dt>
-                <dd className="mt-0.5 font-semibold text-charcoal">
-                  {formatDepartmentLabel(profile?.department) || 'Not set yet'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">
-                  Designation
-                </dt>
-                <dd className="mt-0.5 font-semibold text-charcoal">
-                  {formatTitleCase(profile?.designation) || 'Not set yet'}
-                </dd>
-              </div>
-            </dl>
+              <dl className="mt-4 grid gap-4 rounded-xl border border-white/15 bg-white/10 p-4 text-sm backdrop-blur-xs sm:grid-cols-2">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-sky-200">
+                    Department
+                  </dt>
+                  <dd className="mt-1 font-semibold text-white">
+                    {formatDepartmentLabel(profile?.department) || 'Not set yet'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-sky-200">
+                    Designation
+                  </dt>
+                  <dd className="mt-1 font-semibold text-white">
+                    {formatTitleCase(profile?.designation) || 'Not set yet'}
+                  </dd>
+                </div>
+              </dl>
 
-            <div className="mt-4">
-              <p className="text-xs font-medium text-slate-500">Biography</p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-700">
-                {profile?.biography || 'No biography added yet.'}
-              </p>
+              <div className="mt-4 rounded-xl border border-white/10 bg-navy-950/35 px-4 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-200">
+                  Biography
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-white/95">
+                  {profile?.biography || 'No biography added yet.'}
+                </p>
+              </div>
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="info-box-3d rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 ring-1 ring-slate-900/5">
-                <p className="text-xs font-medium text-slate-500">
+              <div className="info-box-3d rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 backdrop-blur-xs">
+                <p className="text-xs font-medium text-sky-100/90">
                   Completed Theses / Projects
                 </p>
-                <p className="mt-1 text-xl font-bold text-charcoal tabular-nums">
+                <p className="mt-1 text-2xl font-bold text-white tabular-nums">
                   {profile?.completed_theses_count ?? 0}
                 </p>
               </div>
-              <div className="info-box-3d rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 ring-1 ring-slate-900/5">
+              <div className="info-box-3d rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 backdrop-blur-xs">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <p className="text-xs font-medium text-slate-500">
+                  <p className="text-xs font-medium text-sky-100/90">
                     Live Supervision Quota
                   </p>
                   <FacultyQuotaBadge
+                    tone="dark"
                     availableSlots={
                       quota?.available_slots ?? profile?.available_slots
                     }
@@ -302,6 +308,7 @@ export function FacultyDashboard() {
                   />
                 </div>
                 <QuotaProgressBar
+                  tone="dark"
                   confirmed={
                     quota?.confirmed_load ?? profile?.confirmed_load ?? 0
                   }
@@ -322,11 +329,11 @@ export function FacultyDashboard() {
           <div className="space-y-6 lg:col-span-5">
             <section
               data-card-tier="leaf"
-              className="rounded-2xl border border-slate-200/85 bg-white p-6"
+              className="dashboard-card-surface rounded-2xl border border-university-200/75 border-t-[3px] border-t-university-600 p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-semibold text-charcoal">
+                  <h3 className="text-base font-bold text-navy-950">
                     Research Opportunities
                   </h3>
                   <p className="mt-1 text-sm text-slate-600">
@@ -334,20 +341,20 @@ export function FacultyDashboard() {
                     capstone topics.
                   </p>
                 </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-50 text-university-600 ring-1 ring-university-600/10">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-university-600 to-navy-950 text-white shadow-xs">
                   <BookOpenIcon className="h-5 w-5" />
                 </span>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <Link
                   to="/faculty/opportunities"
-                  className="inline-flex rounded-lg bg-university-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-university-700"
+                  className="inline-flex rounded-lg bg-university-600 px-4 py-2 text-sm font-medium text-white shadow-2xs transition hover:bg-university-700"
                 >
                   Open My Opportunities
                 </Link>
                 <Link
                   to="/faculty"
-                  className="inline-flex rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-charcoal transition hover:bg-slate-50 hover:text-university-600"
+                  className="inline-flex rounded-lg border border-university-200 bg-white/90 px-4 py-2 text-sm font-medium text-navy-950 transition hover:bg-university-50 hover:text-university-700"
                 >
                   Browse Faculty
                 </Link>
@@ -356,18 +363,18 @@ export function FacultyDashboard() {
 
             <section
               data-card-tier="leaf"
-              className="rounded-2xl border border-slate-200/85 bg-white p-6"
+              className="dashboard-card-surface rounded-2xl border border-university-200/75 border-t-[3px] border-t-indigo-600 p-6"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div className="flex items-start justify-between gap-3 border-b border-university-100/80 pb-3.5">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-university-600">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-university-600">
                     Supervision Overview
                   </p>
-                  <h3 className="mt-0.5 text-base font-bold text-charcoal">
+                  <h3 className="mt-0.5 text-base font-bold text-navy-950">
                     Quick Capacity &amp; Queue
                   </h3>
                 </div>
-                <span className="rounded-full bg-university-50 px-2.5 py-1 text-xs font-bold text-university-700 tabular-nums">
+                <span className="rounded-full bg-university-600/10 px-2.5 py-1 text-xs font-bold text-university-700 tabular-nums ring-1 ring-university-600/15">
                   {supervisionRequests.filter(
                     (r) => r.status === 'PENDING_FACULTY',
                   ).length}{' '}
@@ -383,37 +390,39 @@ export function FacultyDashboard() {
                 </div>
               ) : (
                 <div className="mt-4 space-y-4">
-                  <QuotaProgressBar
-                    confirmed={
-                      quota?.confirmed_load ?? profile?.confirmed_load ?? 0
-                    }
-                    reserved={
-                      quota?.reserved_load ?? profile?.reserved_load ?? 0
-                    }
-                    max={
-                      quota?.max_supervision_quota ??
-                      profile?.max_supervision_quota ??
-                      5
-                    }
-                    showLegend
-                  />
+                  <div className="rounded-xl border border-university-100/90 bg-white/85 p-3.5">
+                    <QuotaProgressBar
+                      confirmed={
+                        quota?.confirmed_load ?? profile?.confirmed_load ?? 0
+                      }
+                      reserved={
+                        quota?.reserved_load ?? profile?.reserved_load ?? 0
+                      }
+                      max={
+                        quota?.max_supervision_quota ??
+                        profile?.max_supervision_quota ??
+                        5
+                      }
+                      showLegend
+                    />
+                  </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <a
                       href="#faculty-supervision-inbox"
-                      className="inline-flex items-center rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-university-700"
+                      className="inline-flex items-center rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700"
                     >
                       Review Pending Requests
                     </a>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="rounded-md bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200/80">
                       {supervisedProjects.length} active or reserved team(s)
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-university-100/80 pt-2.5 text-xs">
                     <Link
                       to="/faculty/projects"
-                      className="font-semibold text-university-600 hover:text-university-700 hover:underline"
+                      className="font-semibold text-university-700 hover:text-navy-950 hover:underline"
                     >
                       Open Running Projects Hub &rarr;
                     </Link>
@@ -433,18 +442,18 @@ export function FacultyDashboard() {
         {/* Active & Pending-Coordinator Supervised Projects */}
         <section
           data-card-tier="parent"
-          className="rounded-2xl border border-slate-200/85 bg-white p-6 sm:p-7"
+          className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 sm:p-7"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs">
                 <UserCheckIcon className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="text-base font-bold text-charcoal">
+                <h3 className="text-base font-bold text-navy-950">
                   My Supervised Projects &amp; Reserved Teams
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   Confirmed thesis/capstone appointments plus accepted teams awaiting coordinator confirmation
                 </p>
               </div>
@@ -486,7 +495,7 @@ export function FacultyDashboard() {
               ))}
             </div>
           ) : supervisedProjects.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-cool-grey/60 p-6 text-center text-sm text-slate-500">
+            <p className="mt-4 rounded-xl border border-dashed border-university-200/80 bg-white/75 p-6 text-center text-sm text-slate-500">
               No active or reserved supervised student teams yet.
             </p>
           ) : (
@@ -494,7 +503,7 @@ export function FacultyDashboard() {
               {supervisedProjects.map((item) => (
                 <article
                   key={item.id}
-                  className="info-box-3d flex flex-col justify-between rounded-xl border border-slate-200/80 bg-cool-grey/50 p-4 sm:p-5"
+                  className="info-box-3d flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white/95 p-4 transition hover:border-university-300 sm:p-5"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -633,18 +642,18 @@ export function FacultyDashboard() {
         <section
           id="faculty-milestone-reviews"
           data-card-tier="parent"
-          className="rounded-2xl border border-slate-200/85 bg-white p-6 sm:p-7"
+          className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 sm:p-7"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-university-100/90 bg-gradient-to-r from-[#eaeeff] via-[#f4f6ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-university-700 text-white shadow-xs">
                 <FileTextIcon className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="text-base font-bold text-charcoal">
+                <h3 className="text-base font-bold text-navy-950">
                   Pending Milestone Reviews
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   Submitted proposals, interim progress drafts, and final reports awaiting your review
                 </p>
               </div>
@@ -664,7 +673,7 @@ export function FacultyDashboard() {
               ))}
             </div>
           ) : pendingReviews.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-cool-grey/60 p-6 text-center text-sm text-slate-500">
+            <p className="mt-4 rounded-xl border border-dashed border-university-200/80 bg-white/75 p-6 text-center text-sm text-slate-500">
               All supervised team deliverables are up to date — no pending milestone reviews right now.
             </p>
           ) : (
@@ -673,7 +682,7 @@ export function FacultyDashboard() {
                 <article
                   key={rev.id}
                   data-card-tier="leaf"
-                  className="info-box-3d flex flex-col justify-between rounded-xl border border-slate-200/80 bg-cool-grey/45 p-4 sm:p-5"
+                  className="info-box-3d flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white/95 p-4 transition hover:border-indigo-300 sm:p-5"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -759,18 +768,18 @@ export function FacultyDashboard() {
           <section
             id="faculty-defense-panels"
             data-card-tier="parent"
-            className="rounded-2xl border border-slate-200/85 bg-white p-6 sm:p-7"
+            className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 sm:p-7"
           >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-violet-100/90 bg-gradient-to-r from-[#f3ecff] via-[#f8f4ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white shadow-xs">
                   <ShieldCheckIcon className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-charcoal">
+                  <h3 className="text-base font-bold text-navy-950">
                     My Assigned Defense Panels
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Defense sessions where you serve as a panel evaluator or chair
                   </p>
                 </div>
@@ -785,7 +794,7 @@ export function FacultyDashboard() {
                 <article
                   key={d.id}
                   data-card-tier="leaf"
-                  className="info-box-3d flex flex-col justify-between rounded-xl border border-slate-200/80 bg-cool-grey/45 p-4 sm:p-5"
+                  className="info-box-3d flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white/95 p-4 transition hover:border-violet-300 sm:p-5"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

@@ -103,7 +103,7 @@ export function CapstoneJourneyStepper({
   return (
     <div
       data-plain-box="true"
-      className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3.5 ring-1 ring-slate-900/5"
+      className="rounded-xl border border-university-200/75 bg-white/95 px-4 py-3.5 ring-1 ring-university-900/5"
       aria-label="5-step capstone journey progress"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">

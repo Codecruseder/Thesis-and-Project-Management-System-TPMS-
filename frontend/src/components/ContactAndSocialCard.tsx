@@ -66,23 +66,27 @@ export function ContactAndSocialCard({
 
   return (
     <section
-      className={`rounded-2xl border border-slate-200/90 bg-white shadow-2xs ${
+      className={`dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 shadow-2xs ${
         compact ? 'p-5' : 'p-6'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white ${
+          compact ? '-mx-5 -mt-5 mb-4 px-5 py-3.5' : '-mx-6 -mt-6 mb-4 px-6 py-4'
+        }`}
+      >
         <div>
-          <h3 className="text-base font-bold text-charcoal">
+          <h3 className="text-base font-bold text-navy-950">
             Direct Contact &amp; Social Profiles
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             WhatsApp messaging and verified external developer &amp; academic profiles
           </p>
         </div>
         {editHref && (
           <Link
             to={editHref}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-university-600 transition hover:border-university-300 hover:bg-university-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-university-200 bg-white px-2.5 py-1 text-xs font-semibold text-university-700 transition hover:border-university-300 hover:bg-university-50"
           >
             <PencilIcon className="h-3.5 w-3.5" />
             Edit Links
@@ -90,9 +94,9 @@ export function ContactAndSocialCard({
         )}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {/* WhatsApp Contact Box */}
-        <div className="info-box-3d flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-cool-grey/60 p-4">
+        <div className="info-box-3d flex items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-white/95 p-4">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               WhatsApp Number
@@ -119,7 +123,7 @@ export function ContactAndSocialCard({
         </div>
 
         {/* Email Contact Box */}
-        <div className="info-box-3d flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-cool-grey/60 p-4">
+        <div className="info-box-3d flex items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-white/95 p-4">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Academic Email
@@ -131,7 +135,7 @@ export function ContactAndSocialCard({
           {email && (
             <a
               href={`mailto:${email}`}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-university-200 bg-white px-3 py-1.5 text-xs font-semibold text-university-700 transition hover:bg-university-50"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-university-200 bg-university-50/70 px-3 py-1.5 text-xs font-semibold text-university-700 transition hover:bg-university-100"
             >
               <MailIcon className="h-3.5 w-3.5" />
               Email
@@ -164,7 +168,7 @@ export function ContactAndSocialCard({
             ))}
           </div>
         ) : (
-          <p className="mt-2 rounded-xl border border-dashed border-slate-200 bg-cool-grey/50 px-4 py-3 text-xs text-slate-500">
+          <p className="mt-2 rounded-xl border border-dashed border-university-200/80 bg-white/75 px-4 py-3 text-xs text-slate-500">
             No LinkedIn, GitHub, Facebook, Instagram, or YouTube links added yet.
           </p>
         )}

@@ -49,22 +49,22 @@ export function TeamProjectSummaryCard({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+    <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs sm:p-7">
+      <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-university-50 px-2.5 py-0.5 text-xs font-semibold text-university-700">
+            <span className="rounded-md bg-university-600 px-2.5 py-0.5 text-xs font-semibold text-white">
               {project.project_type_display}
             </span>
             <ProjectLifecycleBadge
               status={project.status}
               label={project.status_display}
             />
-            <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+            <span className="rounded-md bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
               {project.academic_term.name}
             </span>
           </div>
-          <h2 className="pt-1 text-lg font-bold text-charcoal sm:text-xl">
+          <h2 className="pt-1 text-lg font-bold text-navy-950 sm:text-xl">
             {project.title}
           </h2>
         </div>
@@ -72,7 +72,7 @@ export function TeamProjectSummaryCard({
         {project.active_assignment ? (
           <Link
             to="/submissions"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-university-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700"
           >
             <FileTextIcon className="h-3.5 w-3.5" />
             Open Submissions
@@ -82,14 +82,14 @@ export function TeamProjectSummaryCard({
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/faculty"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-university-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-university-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700"
               >
                 <BookOpenIcon className="h-3.5 w-3.5" />
                 Find Faculty Supervisor
               </Link>
               <Link
                 to="/opportunities"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-cool-grey px-3.5 py-2 text-xs font-semibold text-charcoal transition hover:bg-university-50 hover:text-university-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-university-200 bg-white px-3.5 py-2 text-xs font-semibold text-navy-950 transition hover:bg-university-50 hover:text-university-700"
               >
                 <TrendingUpIcon className="h-3.5 w-3.5" />
                 Browse Topics
@@ -99,7 +99,7 @@ export function TeamProjectSummaryCard({
         )}
       </div>
 
-      <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+      <p className="whitespace-pre-line rounded-xl border border-slate-200/80 bg-white/90 p-4 text-sm leading-relaxed text-slate-700">
         {project.problem_summary}
       </p>
 
@@ -108,7 +108,7 @@ export function TeamProjectSummaryCard({
           {project.keywords.map((kw) => (
             <span
               key={kw}
-              className="rounded-md border border-slate-200 bg-cool-grey px-2.5 py-1 text-xs font-medium text-slate-700"
+              className="rounded-md border border-university-200/80 bg-university-50/75 px-2.5 py-1 text-xs font-semibold text-university-800"
             >
               {kw}
             </span>

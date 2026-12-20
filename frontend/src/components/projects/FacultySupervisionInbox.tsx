@@ -103,17 +103,17 @@ export function FacultySupervisionInbox({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+    <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs sm:p-7">
+      <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-university-50 text-university-600">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-university-600 to-navy-950 text-white shadow-xs">
             <UserCheckIcon className="h-5 w-5" />
           </span>
           <div>
-            <h3 className="text-base font-bold text-charcoal">
+            <h3 className="text-base font-bold text-navy-950">
               Team Supervision Requests
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               Review formal supervision pitches from formed student teams.
               Accepted teams proceed to department coordinator confirmation.
             </p>
@@ -179,7 +179,7 @@ export function FacultySupervisionInbox({
           ))}
         </div>
       ) : displayedRequests.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-cool-grey/60 p-6 text-center text-sm text-slate-500">
+        <div className="mt-4 rounded-xl border border-dashed border-university-200/80 bg-white/75 p-6 text-center text-sm text-slate-500">
           {filterTab === 'pending'
             ? 'No pending team supervision requests awaiting your response.'
             : 'You have not received any team supervision requests yet.'}
@@ -191,7 +191,7 @@ export function FacultySupervisionInbox({
             return (
               <li
                 key={req.id}
-                className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey/50 p-4 sm:p-5"
+                className="info-box-3d rounded-xl border border-slate-200/85 bg-white/95 p-4 transition hover:border-university-300 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">

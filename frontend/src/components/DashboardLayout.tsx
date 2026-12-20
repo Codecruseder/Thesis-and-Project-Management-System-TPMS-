@@ -170,7 +170,7 @@ export function DashboardLayout({
   const avatarUrl = getUserProfilePicture(user)
 
   return (
-    <div className="flex min-h-screen bg-cool-grey text-charcoal">
+    <div className="dashboard-canvas flex min-h-screen text-charcoal">
       {/* Mobile drawer backdrop */}
       {mobileMenuOpen && (
         <div
@@ -377,8 +377,8 @@ export function DashboardLayout({
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* White Top Navigation */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-2xs sm:px-6 lg:px-8">
+        {/* Frosted Top Navigation */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 shadow-2xs backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

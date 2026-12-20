@@ -112,24 +112,24 @@ export function StudentSubmissionActivityCard() {
       : null
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+    <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 border-t-[3px] border-t-university-600 p-6 shadow-2xs">
+      <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-university-600 to-navy-950 text-white shadow-xs">
             <ActivityIcon className="h-4.5 w-4.5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-charcoal">
+            <h2 className="text-base font-bold text-navy-950">
               Thesis &amp; Project Activity
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-600">
               Live immutable upload cadence
             </p>
           </div>
         </div>
 
         <div
-          className="inline-flex rounded-lg border border-slate-200 bg-cool-grey p-0.5 text-[11px] font-semibold"
+          className="inline-flex rounded-lg border border-university-200/80 bg-white/90 p-0.5 text-[11px] font-semibold"
           role="tablist"
           aria-label="Submission activity range"
         >
@@ -144,7 +144,7 @@ export function StudentSubmissionActivityCard() {
             }}
             className={`cursor-pointer rounded-md px-2.5 py-1 transition ${
               range === '12w'
-                ? 'bg-white text-university-700 shadow-2xs'
+                ? 'bg-university-600 text-white shadow-2xs'
                 : 'text-slate-600 hover:text-charcoal'
             }`}
           >
@@ -161,7 +161,7 @@ export function StudentSubmissionActivityCard() {
             }}
             className={`cursor-pointer rounded-md px-2.5 py-1 transition ${
               range === '6m'
-                ? 'bg-white text-university-700 shadow-2xs'
+                ? 'bg-university-600 text-white shadow-2xs'
                 : 'text-slate-600 hover:text-charcoal'
             }`}
           >
@@ -171,8 +171,8 @@ export function StudentSubmissionActivityCard() {
       </div>
 
       {/* Summary KPI pills */}
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <div className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey px-3 py-2">
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="info-box-3d rounded-xl border border-slate-200/85 bg-white/95 px-3 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             Submits
           </p>
@@ -180,19 +180,19 @@ export function StudentSubmissionActivityCard() {
             {total}
           </p>
         </div>
-        <div className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="info-box-3d rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-3 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
             Streak
           </p>
-          <p className="mt-0.5 text-base font-bold text-emerald-700 tabular-nums">
+          <p className="mt-0.5 text-base font-bold text-emerald-800 tabular-nums">
             {streak} {range === '12w' ? 'wks' : 'mos'}
           </p>
         </div>
-        <div className="info-box-3d rounded-xl border border-slate-200/80 bg-cool-grey px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="info-box-3d rounded-xl border border-university-200/80 bg-university-50/75 px-3 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-university-700">
             Peak
           </p>
-          <p className="mt-0.5 text-base font-bold text-university-700 tabular-nums">
+          <p className="mt-0.5 text-base font-bold text-university-800 tabular-nums">
             {peak}
           </p>
         </div>

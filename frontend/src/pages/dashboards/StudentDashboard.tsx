@@ -188,7 +188,10 @@ export function StudentDashboard() {
           : 'Create or join a team',
       to: '/team',
       linkLabel: activeTeam ? 'Manage Team' : 'Form Team',
-      icon: <UsersIcon className="h-5 w-5 text-university-600" />,
+      icon: <UsersIcon className="h-5 w-5 text-white" />,
+      cardTheme:
+        'border-university-200/80 border-t-[3px] border-t-university-600 bg-gradient-to-br from-white via-[#f7faff] to-[#e9f1fe]',
+      iconTheme: 'bg-gradient-to-br from-university-600 to-navy-950 shadow-xs',
     },
     {
       label: 'Team Invitations',
@@ -200,7 +203,10 @@ export function StudentDashboard() {
           : 'No pending invites',
       to: '/team',
       linkLabel: 'View Invites',
-      icon: <MailIcon className="h-5 w-5 text-university-600" />,
+      icon: <MailIcon className="h-5 w-5 text-white" />,
+      cardTheme:
+        'border-indigo-200/80 border-t-[3px] border-t-indigo-600 bg-gradient-to-br from-white via-[#f8f9ff] to-[#eceeff]',
+      iconTheme: 'bg-gradient-to-br from-indigo-500 to-university-700 shadow-xs',
     },
     {
       label: 'Supervisor Discovery',
@@ -228,7 +234,10 @@ export function StudentDashboard() {
           : 'Explore advisors & topics',
       to: activeProject ? '/team' : '/faculty',
       linkLabel: activeProject ? 'Manage Project' : 'Browse Faculty',
-      icon: <UserCheckIcon className="h-5 w-5 text-university-600" />,
+      icon: <UserCheckIcon className="h-5 w-5 text-white" />,
+      cardTheme:
+        'border-emerald-200/80 border-t-[3px] border-t-emerald-600 bg-gradient-to-br from-white via-[#f6fcfa] to-[#e7f7f0]',
+      iconTheme: 'bg-gradient-to-br from-emerald-500 to-teal-700 shadow-xs',
     },
     {
       label: 'Academic Journey',
@@ -254,7 +263,10 @@ export function StudentDashboard() {
               : activeTeam
                 ? `Need ${activeTeam.department_policy.missing_for_formation} more member(s)`
                 : 'Complete team formation',
-      icon: <TrendingUpIcon className="h-5 w-5 text-university-600" />,
+      icon: <TrendingUpIcon className="h-5 w-5 text-white" />,
+      cardTheme:
+        'border-sky-200/80 border-t-[3px] border-t-sky-600 bg-gradient-to-br from-white via-[#f5faff] to-[#e7f3fe]',
+      iconTheme: 'bg-gradient-to-br from-sky-500 to-university-700 shadow-xs',
     },
   ]
 
@@ -480,7 +492,7 @@ export function StudentDashboard() {
                 <div
                   key={stat.label}
                   data-card-tier="leaf"
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-5 transition hover:border-university-600/35"
+                  className={`flex flex-col justify-between rounded-2xl border p-5 transition hover:border-university-500/45 ${stat.cardTheme}`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
@@ -488,29 +500,31 @@ export function StudentDashboard() {
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                           {stat.label}
                         </p>
-                        <p className="mt-1.5 text-lg font-bold leading-snug text-charcoal sm:text-xl">
+                        <p className="mt-1.5 text-lg font-extrabold leading-snug text-navy-950 sm:text-xl">
                           {stat.value}
                         </p>
                       </div>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-university-50 ring-1 ring-university-600/10">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.iconTheme}`}
+                      >
                         {stat.icon}
                       </span>
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
-                    <p className="line-clamp-2 text-xs leading-snug text-slate-500">
+                  <div className="mt-3 flex items-end justify-between gap-2 border-t border-slate-200/70 pt-3">
+                    <p className="line-clamp-2 text-xs leading-snug text-slate-600">
                       {stat.helper}
                     </p>
                     {stat.to && stat.linkLabel ? (
                       <Link
                         to={stat.to}
-                        className="shrink-0 text-xs font-semibold text-university-600 hover:underline"
+                        className="shrink-0 text-xs font-semibold text-university-700 hover:underline"
                       >
                         {stat.linkLabel}
                       </Link>
                     ) : (
-                      <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                      <span className="shrink-0 rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700 ring-1 ring-slate-200/80">
                         {stat.badge}
                       </span>
                     )}
@@ -528,21 +542,21 @@ export function StudentDashboard() {
             {/* Active Team & Academic Record Overview */}
             <section
               data-card-tier="parent"
-              className="rounded-2xl border border-slate-200/85 bg-white p-6"
+              className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="-mx-6 -mt-6 mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4">
                 <div>
-                  <h2 className="text-base font-bold text-charcoal">
+                  <h2 className="text-base font-bold text-navy-950">
                     Current Team &amp; Academic Overview
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Your academic registration and live team formation status
                   </p>
                 </div>
 
                 <Link
                   to="/profile"
-                  className="text-xs font-semibold text-university-600 hover:underline"
+                  className="text-xs font-semibold text-university-700 hover:underline"
                 >
                   View Full Profile
                 </Link>
@@ -555,7 +569,7 @@ export function StudentDashboard() {
                 </div>
               ) : (
                 <>
-                  <div className="mt-4">
+                  <div>
                     <CapstoneJourneyStepper
                       hasTeam={Boolean(activeTeam)}
                       isTeamFormed={isTeamFormed}
@@ -566,12 +580,12 @@ export function StudentDashboard() {
                   </div>
 
                   {profile ? (
-                    <dl className="mt-4 grid gap-4 rounded-xl border border-slate-200/70 bg-slate-50/80 p-4 text-sm ring-1 ring-slate-900/5 sm:grid-cols-2 lg:grid-cols-4">
+                    <dl className="mt-4 grid gap-4 rounded-xl border border-university-200/70 bg-gradient-to-r from-[#edf3fe] via-[#f7faff] to-white p-4 text-sm ring-1 ring-university-900/5 sm:grid-cols-2 lg:grid-cols-4">
                       <div>
                         <dt className="text-xs font-medium text-slate-500">
                           Student ID
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-charcoal">
+                        <dd className="mt-0.5 font-semibold text-navy-950">
                           {profile.student_id}
                         </dd>
                       </div>
@@ -579,7 +593,7 @@ export function StudentDashboard() {
                         <dt className="text-xs font-medium text-slate-500">
                           Department
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-charcoal">
+                        <dd className="mt-0.5 font-semibold text-navy-950">
                           {formatDepartmentLabel(profile.department)}
                         </dd>
                       </div>
@@ -587,7 +601,7 @@ export function StudentDashboard() {
                         <dt className="text-xs font-medium text-slate-500">
                           Batch / Semester
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-charcoal">
+                        <dd className="mt-0.5 font-semibold text-navy-950">
                           {profile.batch_or_semester}
                         </dd>
                       </div>
@@ -595,7 +609,7 @@ export function StudentDashboard() {
                         <dt className="text-xs font-medium text-slate-500">
                           Registered
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-charcoal">
+                        <dd className="mt-0.5 font-semibold text-navy-950">
                           {formatDate(user?.date_joined)}
                         </dd>
                       </div>
@@ -607,7 +621,7 @@ export function StudentDashboard() {
                   )}
 
                   {activeProject?.supervisor && (
-                    <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/75 p-4 ring-1 ring-slate-900/5">
+                    <div className="mt-4 rounded-xl border border-university-200/80 bg-white/95 p-4 ring-1 ring-university-900/5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-xs font-bold text-charcoal">
@@ -641,7 +655,7 @@ export function StudentDashboard() {
                   )}
 
                   {activeTeam ? (
-                    <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/75 p-5 ring-1 ring-slate-900/5">
+                    <div className="mt-4 rounded-xl border border-university-200/85 border-l-4 border-l-university-600 bg-white/95 p-5 ring-1 ring-university-900/5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -745,28 +759,28 @@ export function StudentDashboard() {
             )}
 
             {/* Quick Actions */}
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+              <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-4">
                 <div>
-                  <h2 className="text-base font-bold text-charcoal">
+                  <h2 className="text-base font-bold text-navy-950">
                     Quick Actions
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Jump into team formation and academic discovery modules
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {QUICK_ACTIONS.map((action) => {
                   if (action.to) {
                     return (
                       <Link
                         key={action.id}
                         to={action.to}
-                        className="group flex items-start gap-3.5 rounded-xl border border-university-600/20 bg-white p-4 text-left shadow-2xs transition hover:border-university-600 hover:bg-university-50/40"
+                        className="group flex items-start gap-3.5 rounded-xl border border-university-200/80 bg-white/95 p-4 text-left shadow-2xs transition hover:border-university-500 hover:bg-university-50/50"
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-600 text-white transition group-hover:bg-navy-950">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-university-600 to-navy-950 text-white shadow-2xs transition group-hover:scale-105">
                           {action.icon}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -774,7 +788,7 @@ export function StudentDashboard() {
                             <p className="text-sm font-semibold text-charcoal">
                               {action.title}
                             </p>
-                            <span className="rounded bg-university-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-university-600">
+                            <span className="rounded bg-university-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-university-700">
                               Available
                             </span>
                           </div>
@@ -792,7 +806,7 @@ export function StudentDashboard() {
                       type="button"
                       disabled
                       aria-disabled="true"
-                      className="flex cursor-not-allowed items-start gap-3.5 rounded-xl border border-slate-200 bg-cool-grey/60 p-4 text-left opacity-80"
+                      className="flex cursor-not-allowed items-start gap-3.5 rounded-xl border border-slate-200 bg-white/60 p-4 text-left opacity-75"
                     >
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-university-50 text-university-600">
                         {action.icon}
@@ -817,40 +831,43 @@ export function StudentDashboard() {
             </section>
 
             {/* Academic Journey / Lifecycle Progress */}
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+              <div className="-mx-6 -mt-6 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-university-100/90 bg-gradient-to-r from-[#eaf4ff] via-[#f4f8ff] to-white px-6 py-4">
                 <div>
-                  <h2 className="text-base font-bold text-charcoal">
+                  <h2 className="text-base font-bold text-navy-950">
                     Academic Journey &amp; Lifecycle
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Your progression across TPMS thesis and capstone milestones
                   </p>
                 </div>
-                <span className="rounded-md bg-university-50 px-2.5 py-1 text-xs font-semibold text-university-600">
+                <span className="rounded-full bg-university-600 px-3 py-1 text-xs font-bold text-white shadow-2xs">
                   {completedStages} of 5 Completed
                 </span>
               </div>
 
-              <div className="mt-4">
+              <div>
                 <div
                   aria-label={`Academic journey progress: ${completedStages} of 5 completed`}
-                  className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-university-200/70"
                 >
                   <div
-                    className="h-full rounded-full bg-university-600 transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-university-600 to-sky-500 transition-all duration-300"
                     style={{ width: `${(completedStages / 5) * 100}%` }}
                   />
                 </div>
               </div>
 
-              <ol className="mt-5 space-y-4">
+              <ol className="mt-5 space-y-3">
                 {lifecycleStages.map((stage, index) => {
                   const isCompleted = stage.status === 'completed'
                   const isActiveStep =
                     stage.status === 'in_progress' || stage.status === 'active'
                   return (
-                    <li key={stage.title} className="flex items-start gap-3.5">
+                    <li
+                      key={stage.title}
+                      className="flex items-start gap-3.5 rounded-xl border border-slate-200/75 bg-white/90 px-4 py-3"
+                    >
                       <span
                         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                           isCompleted
@@ -866,7 +883,7 @@ export function StudentDashboard() {
                           index + 1
                         )}
                       </span>
-                      <div className="min-w-0 flex-1 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           {stage.to ? (
                             <Link
@@ -914,85 +931,88 @@ export function StudentDashboard() {
             {/* Project & Thesis Submit Activity (Live DB Cadence Graph) */}
             <StudentSubmissionActivityCard />
 
-            {/* Department Policy Card */}
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-bold text-charcoal">
+            {/* Department Policy Card (Gradient Navy Highlight) */}
+            <section
+              data-card-tier="parent"
+              className="dashboard-gradient-blue rounded-2xl border border-white/15 p-6 text-white"
+            >
+              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                <h2 className="text-base font-bold text-white">
                   Department Team Rules
                 </h2>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/15 text-sky-200 backdrop-blur-xs">
                   <ShieldCheckIcon className="h-4 w-4" />
                 </span>
               </div>
               {deptPolicy ? (
-                <div className="mt-4 space-y-3 text-xs text-slate-600">
-                  <div className="info-box-3d flex items-center justify-between rounded-xl border border-slate-200/80 bg-cool-grey px-3.5 py-2.5">
-                    <span className="font-medium text-slate-600">Department</span>
-                    <span className="font-bold text-charcoal">
+                <div className="mt-4 space-y-3 text-xs text-sky-100">
+                  <div className="info-box-3d flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+                    <span className="font-medium text-sky-100/90">Department</span>
+                    <span className="font-bold text-white">
                       {deptPolicy.department}
                     </span>
                   </div>
-                  <div className="info-box-3d flex items-center justify-between rounded-xl border border-slate-200/80 bg-cool-grey px-3.5 py-2.5">
-                    <span className="font-medium text-slate-600">
+                  <div className="info-box-3d flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+                    <span className="font-medium text-sky-100/90">
                       Team Size Range
                     </span>
-                    <span className="font-bold text-university-700">
+                    <span className="font-bold text-sky-200">
                       {deptPolicy.min_team_size}–{deptPolicy.max_team_size} members
                     </span>
                   </div>
-                  <p className="leading-relaxed text-slate-500">
+                  <p className="leading-relaxed text-sky-100/85">
                     {deptPolicy.require_same_department
                       ? `Confirmed members must belong to ${deptPolicy.department}.`
                       : 'Cross-department teaming permitted.'}
                   </p>
                 </div>
               ) : (
-                <p className="mt-4 text-xs text-slate-500">
+                <p className="mt-4 text-xs text-sky-100/80">
                   Department rules load once your student profile is active.
                 </p>
               )}
             </section>
 
             {/* Upcoming Academic Modules */}
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-bold text-charcoal">
+            <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+              <div className="-mx-6 -mt-6 mb-4 flex items-center justify-between border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-3.5">
+                <h2 className="text-base font-bold text-navy-950">
                   Upcoming Phases
                 </h2>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-university-600 to-navy-950 text-white shadow-2xs">
                   <CalendarIcon className="h-4 w-4" />
                 </span>
               </div>
-              <ul className="mt-4 space-y-2.5 text-xs text-slate-600">
+              <ul className="space-y-2.5 text-xs text-slate-700">
                 {(dashboardData?.upcoming_modules ?? []).map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2.5 rounded-lg bg-cool-grey/60 px-3 py-2"
+                    className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2.5"
                   >
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-university-600" />
-                    <span>{item}</span>
+                    <span className="font-medium">{item}</span>
                   </li>
                 ))}
               </ul>
             </section>
 
             {/* Recent Activity */}
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-bold text-charcoal">
+            <section className="dashboard-card-surface overflow-hidden rounded-2xl border border-university-200/75 p-6 shadow-2xs">
+              <div className="-mx-6 -mt-6 mb-4 flex items-center justify-between border-b border-university-100/90 bg-gradient-to-r from-[#e7effd] via-[#f3f7ff] to-white px-6 py-3.5">
+                <h2 className="text-base font-bold text-navy-950">
                   Recent Activity
                 </h2>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-university-50 text-university-600">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-university-700 text-white shadow-2xs">
                   <ClockIcon className="h-4 w-4" />
                 </span>
               </div>
 
               {recentActivity.length > 0 ? (
-                <ul className="mt-4 space-y-3">
+                <ul className="space-y-2.5">
                   {recentActivity.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-start gap-3 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0"
+                      className="flex items-start gap-3 rounded-xl border border-slate-200/75 bg-white/95 px-3.5 py-2.5"
                     >
                       <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-university-600" />
                       <div>

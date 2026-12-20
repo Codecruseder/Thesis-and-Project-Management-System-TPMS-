@@ -31,6 +31,48 @@
       0 14px 30px -8px rgba(0, 0, 0, 0.22),
       0 4px 12px -4px rgba(16, 42, 86, 0.25);
   }
+
+  .dashboard-canvas {
+    background-color: #eaf0fa;
+    background-image:
+      radial-gradient(
+        760px circle at 12% 0%,
+        rgba(23, 86, 179, 0.085),
+        transparent 62%
+      ),
+      radial-gradient(
+        640px circle at 92% 16%,
+        rgba(56, 189, 248, 0.09),
+        transparent 58%
+      ),
+      linear-gradient(180deg, #e8effa 0%, #eef3fb 45%, #e9f0fa 100%);
+  }
+
+  .dashboard-gradient-blue {
+    background-color: #12336b;
+    background-image:
+      radial-gradient(
+        360px circle at 90% 10%,
+        rgba(125, 211, 252, 0.24),
+        transparent 62%
+      ),
+      radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(135deg, #0d234a 0%, #163d7a 52%, #1b5ec2 100%);
+    background-size: auto, 20px 20px, auto;
+    box-shadow:
+      0 16px 34px -8px rgba(13, 35, 74, 0.34),
+      0 4px 14px -4px rgba(23, 86, 179, 0.24);
+  }
+
+  .dashboard-card-surface {
+    background-color: #f8fbff;
+    background-image: linear-gradient(
+      160deg,
+      #ffffff 0%,
+      #f8fbff 58%,
+      #edf4fe 100%
+    );
+  }
 }
 
 /* Two-tier soft black drop shadow system (~18–20% opacity spread) */
@@ -70,12 +112,15 @@
   box-shadow:
     0 20px 38px -8px rgba(0, 0, 0, 0.22),
     0 6px 16px -4px rgba(23, 86, 179, 0.12);
+  will-change: transform;
+}
+
+[data-3d-hover="true"]:not(.dashboard-gradient-blue):not(.dashboard-card-surface):not([class*="bg-gradient"]) {
   background-image: radial-gradient(
     280px circle at var(--mx, 50%) var(--my, 50%),
     rgba(23, 86, 179, 0.06),
     transparent 72%
   );
-  will-change: transform;
 }
 
 /* Tier 2 — Outer parent containers: gentle elevation & deeper shadow without rotating nested cards */
