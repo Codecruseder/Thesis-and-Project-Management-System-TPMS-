@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { EyeIcon, EyeOffIcon, GraduationCapIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
 import { ROLE_DASHBOARD_PATHS } from '../types/auth'
@@ -47,9 +48,9 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12 sm:px-6">
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
-        <div className="space-y-2 border-b border-slate-100 pb-5">
+    <AuthVideoLayout maxWidthClass="max-w-md">
+      <div className="rounded-2xl border border-white/50 bg-white/90 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+        <div className="space-y-2 border-b border-slate-200/70 pb-5">
           <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
             <GraduationCapIcon className="h-5 w-5" />
           </div>
@@ -88,7 +89,7 @@ export function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="you@gmail.com or CSE-2026-001"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none"
             />
             <p className="mt-1 text-xs text-slate-500">
               Students can sign in with either their email (Gmail) or Student ID.
@@ -119,7 +120,7 @@ export function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 py-2.5 pr-11 pl-3.5 text-sm text-charcoal focus:border-university-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white/95 py-2.5 pr-11 pl-3.5 text-sm text-charcoal focus:border-university-600 focus:outline-none"
               />
               <button
                 type="button"
@@ -155,6 +156,6 @@ export function LoginPage() {
           </Link>
         </p>
       </div>
-    </main>
+    </AuthVideoLayout>
   )
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { EyeIcon, EyeOffIcon, GraduationCapIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
 import { ROLE_DASHBOARD_PATHS } from '../types/auth'
@@ -74,9 +75,9 @@ export function RegisterPage() {
     ))
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-10 sm:px-6">
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
-        <div className="space-y-2 border-b border-slate-100 pb-5">
+    <AuthVideoLayout maxWidthClass="max-w-xl">
+      <div className="rounded-2xl border border-white/50 bg-white/90 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+        <div className="space-y-2 border-b border-slate-200/70 pb-5">
           <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
             <GraduationCapIcon className="h-5 w-5" />
           </div>
@@ -115,7 +116,7 @@ export function RegisterPage() {
                 required
                 value={form.first_name}
                 onChange={(e) => updateField('first_name', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
               />
               {renderFieldError('first_name')}
             </div>
@@ -134,7 +135,7 @@ export function RegisterPage() {
                 required
                 value={form.last_name}
                 onChange={(e) => updateField('last_name', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
               />
               {renderFieldError('last_name')}
             </div>
@@ -156,7 +157,7 @@ export function RegisterPage() {
               value={form.email}
               onChange={(e) => updateField('email', e.target.value)}
               placeholder="student@university.edu"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
             />
             {renderFieldError('email')}
           </div>
@@ -179,7 +180,7 @@ export function RegisterPage() {
               value={form.recovery_email}
               onChange={(e) => updateField('recovery_email', e.target.value)}
               placeholder="yourname@gmail.com"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
             />
             <p className="mt-1 text-xs text-slate-500">
               Used to receive password reset links if you forget your password. Leave blank to use your login email.
@@ -203,7 +204,7 @@ export function RegisterPage() {
                 value={form.student_id}
                 onChange={(e) => updateField('student_id', e.target.value)}
                 placeholder="e.g. CSE-2026-001"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
               />
               {renderFieldError('student_id')}
             </div>
@@ -223,7 +224,7 @@ export function RegisterPage() {
                 value={form.batch_or_semester}
                 onChange={(e) => updateField('batch_or_semester', e.target.value)}
                 placeholder="e.g. Fall 2026"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
               />
               {renderFieldError('batch_or_semester')}
             </div>
@@ -244,7 +245,7 @@ export function RegisterPage() {
               value={form.department}
               onChange={(e) => updateField('department', e.target.value)}
               placeholder="e.g. Computer Science & Engineering"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
             />
             {renderFieldError('department')}
           </div>
@@ -266,7 +267,7 @@ export function RegisterPage() {
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => updateField('password', e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 py-2 pr-10 pl-3 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white/95 py-2 pr-10 pl-3 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -300,7 +301,7 @@ export function RegisterPage() {
                   autoComplete="new-password"
                   value={form.confirm_password}
                   onChange={(e) => updateField('confirm_password', e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 py-2 pr-10 pl-3 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white/95 py-2 pr-10 pl-3 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -339,6 +340,6 @@ export function RegisterPage() {
           </Link>
         </p>
       </div>
-    </main>
+    </AuthVideoLayout>
   )
 }
