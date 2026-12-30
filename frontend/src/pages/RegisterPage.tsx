@@ -75,18 +75,17 @@ export function RegisterPage() {
     ))
 
   return (
-    <AuthVideoLayout maxWidthClass="max-w-xl">
-      <div className="rounded-2xl border border-white/50 bg-white/90 p-6 shadow-2xl backdrop-blur-md sm:p-8">
-        <div className="space-y-2 border-b border-slate-200/70 pb-5">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
-            <GraduationCapIcon className="h-5 w-5" />
+    <AuthVideoLayout maxWidthClass="max-w-[340px] sm:max-w-xl">
+      <div className="rounded-2xl border border-white/50 bg-white/90 p-3.5 shadow-2xl backdrop-blur-md sm:p-8">
+        <div className="space-y-1 border-b border-slate-200/70 pb-2.5 sm:space-y-2 sm:pb-5">
+          <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-university-50 text-university-600 sm:h-10 sm:w-10">
+            <GraduationCapIcon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-charcoal">
+          <h1 className="text-xl font-bold tracking-tight text-charcoal sm:text-2xl">
             Student Registration
           </h1>
-          <p className="text-sm text-slate-600">
-            Create your Thesis and Project Management System (TPMS) student
-            account. Faculty, coordinator, admin, and defense panel accounts are
+          <p className="text-xs text-slate-600 sm:text-sm">
+            Create your TPMS student account. Staff and faculty accounts are
             provisioned by administrators.
           </p>
         </div>
@@ -94,14 +93,14 @@ export function RegisterPage() {
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 sm:mt-4 sm:px-4 sm:py-3 sm:text-sm"
           >
             {error}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 space-y-2.5 sm:mt-6 sm:space-y-4">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
             <div>
               <label
                 htmlFor="first_name"
@@ -188,7 +187,7 @@ export function RegisterPage() {
             {renderFieldError('recovery_email')}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
             <div>
               <label
                 htmlFor="student_id"
@@ -250,7 +249,7 @@ export function RegisterPage() {
             {renderFieldError('department')}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
             <div>
               <label
                 htmlFor="password"
@@ -327,13 +326,13 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2.5 sm:text-sm"
           >
             {submitting ? 'Creating Student Account...' : 'Create Student Account'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-2.5 text-center text-xs text-slate-600 sm:mt-5 sm:text-sm">
           Already have an account?{' '}
           <Link to="/login" className="font-semibold text-university-600 hover:underline">
             Sign in

@@ -130,6 +130,7 @@ class User(AbstractUser):
         'recovery email address',
         blank=True,
         default='',
+        db_default='',
         db_index=True,
     )
     first_name = models.CharField('first name', max_length=150)

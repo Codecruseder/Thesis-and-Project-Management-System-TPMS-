@@ -48,16 +48,16 @@ export function LoginPage() {
   }
 
   return (
-    <AuthVideoLayout maxWidthClass="max-w-md">
-      <div className="rounded-2xl border border-white/50 bg-white/90 p-6 shadow-2xl backdrop-blur-md sm:p-8">
-        <div className="space-y-2 border-b border-slate-200/70 pb-5">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
-            <GraduationCapIcon className="h-5 w-5" />
+    <AuthVideoLayout maxWidthClass="max-w-[325px] sm:max-w-md">
+      <div className="rounded-2xl border border-white/50 bg-white/90 p-3.5 shadow-2xl backdrop-blur-md sm:p-8">
+        <div className="space-y-1 border-b border-slate-200/70 pb-2.5 sm:space-y-2 sm:pb-5">
+          <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-university-50 text-university-600 sm:h-10 sm:w-10">
+            <GraduationCapIcon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-charcoal">
+          <h1 className="text-xl font-bold tracking-tight text-charcoal sm:text-2xl">
             Sign in to TPMS
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-600 sm:text-sm">
             Access your role-specific Thesis and Project Management System
             workspace.
           </p>
@@ -66,17 +66,17 @@ export function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 sm:mt-4 sm:px-4 sm:py-3 sm:text-sm"
           >
             {error}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 space-y-2.5 sm:mt-6 sm:space-y-4">
           <div>
             <label
               htmlFor="login-identifier"
-              className="block text-sm font-medium text-charcoal"
+              className="block text-xs font-medium text-charcoal sm:text-sm"
             >
               Email or Student ID
             </label>
@@ -89,10 +89,10 @@ export function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="you@gmail.com or CSE-2026-001"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none sm:px-3.5 sm:py-2.5 sm:text-sm"
             />
-            <p className="mt-1 text-xs text-slate-500">
-              Students can sign in with either their email (Gmail) or Student ID.
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-500 sm:mt-1 sm:text-xs">
+              Students can sign in with email (Gmail) or Student ID.
             </p>
           </div>
 
@@ -100,13 +100,13 @@ export function LoginPage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="login-password"
-                className="block text-sm font-medium text-charcoal"
+                className="block text-xs font-medium text-charcoal sm:text-sm"
               >
                 Password
               </label>
               <Link
                 to="/forgot-password"
-                className="text-xs font-semibold text-university-600 hover:underline"
+                className="text-[11px] font-semibold text-university-600 hover:underline sm:text-xs"
               >
                 Forgot Password?
               </Link>
@@ -120,13 +120,13 @@ export function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white/95 py-2.5 pr-11 pl-3.5 text-sm text-charcoal focus:border-university-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white/95 py-1.5 pr-10 pl-3 text-xs text-charcoal focus:border-university-600 focus:outline-none sm:py-2.5 sm:pr-11 sm:pl-3.5 sm:text-sm"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded p-1 text-slate-500 transition hover:bg-slate-100 hover:text-charcoal"
+                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-slate-500 transition hover:bg-slate-100 hover:text-charcoal sm:right-2.5"
               >
                 {showPassword ? (
                   <EyeOffIcon className="h-4 w-4" />
@@ -140,13 +140,13 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2.5 sm:text-sm"
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-2.5 text-center text-xs text-slate-600 sm:mt-5 sm:text-sm">
           Are you a student?{' '}
           <Link
             to="/register"
