@@ -159,7 +159,7 @@ export function HomePage() {
         />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="space-y-6 lg:col-span-7">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-university-50 ring-1 ring-white/15">
               <GraduationCapIcon className="h-4 w-4" />
               <span>Thesis and Project Management System (TPMS)</span>
@@ -227,23 +227,23 @@ export function HomePage() {
           </div>
 
           {/* Teacher Ranking System Panel */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-5 shadow-xl backdrop-blur-xs sm:p-6">
-              <div className="flex items-center justify-between border-b border-white/15 pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400/20 text-amber-200 ring-1 ring-amber-300/30">
+          <div className="min-w-0 lg:col-span-5">
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-4 shadow-xl backdrop-blur-xs sm:p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-white/15 pb-3.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/20 text-amber-200 ring-1 ring-amber-300/30">
                     <TrophyIcon className="h-4.5 w-4.5" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-university-50">
                       Faculty Leaderboard
                     </p>
-                    <p className="text-sm font-bold text-white">
+                    <p className="truncate text-sm font-bold text-white">
                       Teacher Ranking System
                     </p>
                   </div>
                 </div>
-                <span className="rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white">
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white">
                   {rankings.length > 0 ? `Top ${rankings.length}` : 'Ranked'}
                 </span>
               </div>
@@ -278,9 +278,9 @@ export function HomePage() {
                       <li key={teacher.id}>
                         <Link
                           to={user ? `/faculty/${teacher.id}` : '/login'}
-                          className="flex items-center justify-between gap-3 rounded-xl bg-navy-950/50 px-3 py-2.5 ring-1 ring-white/10 transition hover:bg-navy-950/75"
+                          className="flex items-center justify-between gap-2 rounded-xl bg-navy-950/50 px-2.5 py-2.5 ring-1 ring-white/10 transition hover:bg-navy-950/75 sm:gap-3 sm:px-3"
                         >
-                          <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                             <span
                               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold tabular-nums ${rankBadgeClass}`}
                             >
@@ -293,7 +293,7 @@ export function HomePage() {
                               src={teacher.profile_picture}
                               size="sm"
                             />
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-white">
                                 {teacher.full_name}
                               </p>
@@ -305,10 +305,10 @@ export function HomePage() {
                           </div>
 
                           <div className="flex shrink-0 flex-col items-end gap-1 text-[11px] tabular-nums">
-                            <span className="rounded bg-emerald-400/20 px-2 py-0.5 font-semibold text-emerald-100">
+                            <span className="whitespace-nowrap rounded bg-emerald-400/20 px-2 py-0.5 font-semibold text-emerald-100">
                               {teacher.completed_theses_count} Theses
                             </span>
-                            <span className="text-[10px] font-medium text-white/80">
+                            <span className="whitespace-nowrap text-[10px] font-medium text-white/80">
                               {teacher.supervised_students_count} Students
                             </span>
                           </div>
@@ -320,7 +320,7 @@ export function HomePage() {
               )}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-[11px] text-white/80">
-                <span>Ranked by completed theses &amp; supervised students</span>
+                <span className="min-w-0">Ranked by completed theses &amp; supervised students</span>
                 <Link
                   to={
                     user?.role === 'STUDENT'
@@ -329,7 +329,7 @@ export function HomePage() {
                         ? ROLE_DASHBOARD_PATHS[user.role]
                         : '/login'
                   }
-                  className="inline-flex items-center gap-1 font-semibold text-white hover:text-university-50"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-white hover:text-university-50"
                 >
                   {user?.role === 'STUDENT' ? 'Browse Faculty' : 'Explore Portal'}
                   <ArrowRightIcon className="h-3.5 w-3.5" />

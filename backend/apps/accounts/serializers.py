@@ -357,6 +357,9 @@ class FacultyProfileSerializer(serializers.ModelSerializer):
     def validate_social_links(self, value):
         return _clean_social_links(value)
 
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
+
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
 
@@ -392,6 +395,7 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'email',
+            'recovery_email',
             'first_name',
             'last_name',
             'role',
@@ -431,6 +435,11 @@ class UserSerializer(serializers.ModelSerializer):
 
 class StudentRegistrationSerializer(serializers.Serializer):
     email = serializers.EmailField()
+    recovery_email = serializers.EmailField(
+        required=False,
+        allow_blank=True,
+        default='',
+    )
     password = serializers.CharField(write_only=True, trim_whitespace=False)
     confirm_password = serializers.CharField(
         write_only=True,
@@ -450,6 +459,9 @@ class StudentRegistrationSerializer(serializers.Serializer):
                 'An account with this email address already exists.'
             )
         return normalized
+
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
 
     def validate_student_id(self, value: str) -> str:
         cleaned = value.strip()
@@ -533,6 +545,7 @@ class StudentRegistrationSerializer(serializers.Serializer):
         with transaction.atomic():
             user = User.objects.create_user(
                 email=validated_data['email'],
+                recovery_email=validated_data.get('recovery_email', ''),
                 password=password,
                 first_name=validated_data['first_name'],
                 last_name=validated_data['last_name'],
@@ -548,11 +561,19 @@ class StudentRegistrationSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    identifier = serializers.CharField(required=False, allow_blank=True)
+    email = serializers.CharField(required=False, allow_blank=True)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
-    def validate_email(self, value: str) -> str:
-        return value.strip().lower()
+    def validate(self, attrs):
+        raw_identifier = attrs.get('identifier') or attrs.get('email') or ''
+        cleaned = raw_identifier.strip()
+        if not cleaned:
+            raise serializers.ValidationError(
+                {'identifier': 'Email address or Student ID is required.'}
+            )
+        attrs['identifier'] = cleaned
+        return attrs
 
 
 class ProfileUpdateSerializer(serializers.Serializer):
@@ -560,6 +581,7 @@ class ProfileUpdateSerializer(serializers.Serializer):
 
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False)
+    recovery_email = serializers.EmailField(required=False, allow_blank=True)
     department = serializers.CharField(max_length=120, required=False)
     batch_or_semester = serializers.CharField(max_length=60, required=False)
     research_interests = serializers.ListField(
@@ -577,6 +599,9 @@ class ProfileUpdateSerializer(serializers.Serializer):
         max_value=50,
         required=False,
     )
+
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
@@ -611,7 +636,7 @@ class ProfileUpdateSerializer(serializers.Serializer):
 
     def update(self, instance: User, validated_data):
         user_fields_changed = []
-        for field in ('first_name', 'last_name'):
+        for field in ('first_name', 'last_name', 'recovery_email'):
             if field in validated_data:
                 setattr(instance, field, validated_data[field])
                 user_fields_changed.append(field)
@@ -994,6 +1019,9 @@ class FacultyCreateSerializer(serializers.Serializer):
             )
         return normalized
 
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
+
     def validate_first_name(self, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
@@ -1067,6 +1095,7 @@ class FacultyManageUpdateSerializer(serializers.Serializer):
 
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False)
+    recovery_email = serializers.EmailField(required=False, allow_blank=True)
     department = serializers.CharField(max_length=120, required=False)
     designation = serializers.CharField(max_length=120, required=False)
     biography = serializers.CharField(required=False, allow_blank=True)
@@ -1088,6 +1117,9 @@ class FacultyManageUpdateSerializer(serializers.Serializer):
         max_value=50,
         required=False,
     )
+
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
@@ -1292,6 +1324,9 @@ class StudentManageCreateSerializer(serializers.Serializer):
             )
         return normalized
 
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
+
     def validate_student_id(self, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
@@ -1352,6 +1387,7 @@ class StudentManageCreateSerializer(serializers.Serializer):
         with transaction.atomic():
             user = User.objects.create_user(
                 email=validated_data['email'],
+                recovery_email=validated_data.get('recovery_email', ''),
                 password=password,
                 first_name=validated_data['first_name'],
                 last_name=validated_data['last_name'],
@@ -1389,6 +1425,9 @@ class StudentManageUpdateSerializer(serializers.Serializer):
         max_value=50,
         required=False,
     )
+
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
@@ -1507,6 +1546,9 @@ class AdminManageCreateSerializer(serializers.Serializer):
                 'An account with this email address already exists.'
             )
         return normalized
+
+    def validate_recovery_email(self, value: str) -> str:
+        return (value or '').strip().lower()
 
     def validate_first_name(self, value: str) -> str:
         cleaned = value.strip()

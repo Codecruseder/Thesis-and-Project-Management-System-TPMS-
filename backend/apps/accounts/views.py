@@ -107,27 +107,42 @@ class StudentRegisterView(APIView):
 
 @method_decorator(csrf_protect, name='dispatch')
 class LoginView(APIView):
-    """Authenticates an active user via email and password using Django sessions."""
+    """Authenticates an active user via email or student ID and password using Django sessions."""
 
     permission_classes = [AllowAny]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data['email']
+        identifier = serializer.validated_data['identifier']
         password = serializer.validated_data['password']
 
-        candidate = User.objects.filter(email__iexact=email).first()
+        candidate = None
+        if '@' in identifier:
+            candidate = User.objects.filter(email__iexact=identifier.lower()).first()
+        else:
+            student_profile = (
+                StudentProfile.objects.select_related('user')
+                .filter(student_id__iexact=identifier)
+                .first()
+            )
+            if student_profile is not None:
+                candidate = student_profile.user
+
         if candidate is not None and candidate.check_password(password) and not candidate.is_active:
             return Response(
                 {'detail': 'This account is inactive. Please contact an administrator.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        user = authenticate(request, email=email, password=password)
+        user = (
+            authenticate(request, email=candidate.email, password=password)
+            if candidate is not None
+            else None
+        )
         if user is None:
             return Response(
-                {'detail': 'Invalid email or password.'},
+                {'detail': 'Invalid email, student ID, or password.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -682,7 +697,7 @@ class DefensePanelDashboardView(BaseRoleDashboardView):
 
 
 PASSWORD_RESET_GENERIC_MESSAGE = (
-    'If an active account matches that email address, a password reset link has been sent.'
+    'If an active account matches that recovery or account email, a password reset link has been sent.'
 )
 
 
@@ -695,11 +710,12 @@ def _format_reset_expiry_label() -> str:
     return f'{minutes} {"minute" if minutes == 1 else "minutes"}'
 
 
-def _send_password_reset_email(user: User) -> None:
+def _send_password_reset_email(user: User, recipient_email: str | None = None) -> None:
     """Build and send a single-use, time-limited password reset email without logging tokens."""
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
     reset_url = f'{settings.FRONTEND_URL}/reset-password/{uid}/{token}'
+    target_email = (recipient_email or user.recovery_email or user.email).strip().lower()
     context = {
         'recipient_name': user.first_name or user.full_name or 'TPMS User',
         'user_email': user.email,
@@ -713,7 +729,7 @@ def _send_password_reset_email(user: User) -> None:
         subject='Reset your TPMS password',
         body=text_body,
         from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[user.email],
+        to=[target_email],
     )
     message.attach_alternative(html_body, 'text/html')
     message.send(fail_silently=False)
@@ -721,7 +737,7 @@ def _send_password_reset_email(user: User) -> None:
 
 @method_decorator(csrf_protect, name='dispatch')
 class PasswordResetRequestView(APIView):
-    """Requests a password reset link for any active account role without enumerating emails."""
+    """Requests a password reset link for any active account via recovery or primary email."""
 
     permission_classes = [AllowAny]
     throttle_classes = [
@@ -734,10 +750,17 @@ class PasswordResetRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data['email']
 
-        user = User.objects.filter(email__iexact=email, is_active=True).first()
-        if user is not None:
+        matched_users = (
+            User.objects.filter(
+                Q(recovery_email__iexact=email) | Q(email__iexact=email),
+                is_active=True,
+            )
+            .distinct()
+            .order_by('id')
+        )
+        for user in matched_users:
             try:
-                _send_password_reset_email(user)
+                _send_password_reset_email(user, recipient_email=email)
             except Exception:
                 # Log only a non-sensitive diagnostic; never log reset tokens or UIDs.
                 logger.warning('Password reset email dispatch failed.')

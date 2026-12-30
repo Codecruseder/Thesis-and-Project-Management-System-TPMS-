@@ -13,6 +13,7 @@ export function RegisterPage() {
     first_name: '',
     last_name: '',
     email: '',
+    recovery_email: '',
     student_id: '',
     department: '',
     batch_or_semester: '',
@@ -142,7 +143,7 @@ export function RegisterPage() {
               htmlFor="email"
               className="block text-sm font-medium text-slate-700"
             >
-              University Email
+              Email Address
             </label>
             <input
               id="email"
@@ -156,6 +157,32 @@ export function RegisterPage() {
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
             />
             {renderFieldError('email')}
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="recovery_email"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Recovery Email (Gmail)
+              </label>
+              <span className="text-xs text-slate-400">Optional</span>
+            </div>
+            <input
+              id="recovery_email"
+              name="recovery_email"
+              type="email"
+              autoComplete="email"
+              value={form.recovery_email}
+              onChange={(e) => updateField('recovery_email', e.target.value)}
+              placeholder="yourname@gmail.com"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Used to receive password reset links if you forget your password. Leave blank to use your login email.
+            </p>
+            {renderFieldError('recovery_email')}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

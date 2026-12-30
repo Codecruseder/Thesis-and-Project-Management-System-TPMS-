@@ -31,6 +31,7 @@ export function ProfileEditPage() {
 
   const [firstName, setFirstName] = useState(user?.first_name ?? '')
   const [lastName, setLastName] = useState(user?.last_name ?? '')
+  const [recoveryEmail, setRecoveryEmail] = useState(user?.recovery_email ?? '')
   const [studentDept, setStudentDept] = useState(
     user?.student_profile?.department ?? '',
   )
@@ -308,6 +309,7 @@ export function ProfileEditPage() {
       const updatedUser = await updateCurrentProfile({
         first_name: firstName.trim(),
         last_name: lastName.trim(),
+        recovery_email: recoveryEmail.trim(),
         ...(user.role === 'STUDENT'
           ? {
               department: studentDept.trim(),
@@ -441,6 +443,29 @@ export function ProfileEditPage() {
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-charcoal focus:border-university-600 focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="profile-recovery-email"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Recovery Email (Gmail)
+                </label>
+                <span className="text-xs text-slate-400">Optional</span>
+              </div>
+              <input
+                id="profile-recovery-email"
+                type="email"
+                value={recoveryEmail}
+                onChange={(e) => setRecoveryEmail(e.target.value)}
+                placeholder="yourname@gmail.com"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-charcoal focus:border-university-600 focus:outline-none"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Used to receive password reset links if you forget your password. Leave blank to fall back to your login email ({user.email}).
+              </p>
             </div>
           </div>
 

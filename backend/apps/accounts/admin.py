@@ -47,11 +47,11 @@ class UserAdmin(BaseUserAdmin):
         'date_joined',
     )
     list_filter = ('role', 'is_active', 'is_staff', 'is_superuser')
-    search_fields = ('email', 'first_name', 'last_name')
+    search_fields = ('email', 'recovery_email', 'first_name', 'last_name')
     inlines = (StudentProfileInline, FacultyProfileInline, CoordinatorProfileInline)
 
     fieldsets = (
-        (None, {'fields': ('email', 'password')}),
+        (None, {'fields': ('email', 'recovery_email', 'password')}),
         (_('Personal info'), {'fields': ('first_name', 'last_name')}),
         (_('Application role'), {'fields': ('role',)}),
         (

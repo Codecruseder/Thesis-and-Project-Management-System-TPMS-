@@ -81,6 +81,7 @@ export interface CoordinatorProfile {
 export interface User {
   id: number
   email: string
+  recovery_email: string
   first_name: string
   last_name: string
   role: UserRole
@@ -94,6 +95,7 @@ export interface User {
 
 export interface StudentRegisterPayload {
   email: string
+  recovery_email?: string
   password: string
   confirm_password: string
   first_name: string
@@ -104,13 +106,15 @@ export interface StudentRegisterPayload {
 }
 
 export interface LoginPayload {
-  email: string
+  identifier?: string
+  email?: string
   password: string
 }
 
 export interface ProfileUpdatePayload {
   first_name?: string
   last_name?: string
+  recovery_email?: string
   department?: string
   batch_or_semester?: string
   research_interests?: string[]

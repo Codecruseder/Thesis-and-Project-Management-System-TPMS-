@@ -152,6 +152,64 @@ class Phase1AuthAndRBACTests(APITestCase):
         self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(self.client.get(self.me_url).status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_student_can_log_in_with_email_or_student_id(self):
+        payload = self._student_payload(
+            student_id='CSE-2026-099',
+            email='student99@gmail.com',
+            recovery_email='Recovery99@Gmail.com',
+        )
+        reg_resp = self.client.post(self.register_url, payload, format='json')
+        self.assertEqual(reg_resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(reg_resp.data['user']['recovery_email'], 'recovery99@gmail.com')
+        self.client.post(self.logout_url)
+
+        # Login with lowercase student ID via identifier field
+        id_resp = self.client.post(
+            self.login_url,
+            {'identifier': 'cse-2026-099', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(id_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(id_resp.data['user']['email'], 'student99@gmail.com')
+        self.client.post(self.logout_url)
+
+        # Login with student ID via legacy email field
+        legacy_resp = self.client.post(
+            self.login_url,
+            {'email': 'CSE-2026-099', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(legacy_resp.status_code, status.HTTP_200_OK)
+        self.client.post(self.logout_url)
+
+        # Login with Gmail email via identifier field
+        gmail_resp = self.client.post(
+            self.login_url,
+            {'identifier': 'Student99@Gmail.com', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(gmail_resp.status_code, status.HTTP_200_OK)
+        self.client.post(self.logout_url)
+
+        # Wrong password rejected
+        bad_resp = self.client.post(
+            self.login_url,
+            {'identifier': 'CSE-2026-099', 'password': 'WrongPassword!'},
+            format='json',
+        )
+        self.assertEqual(bad_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Inactive student rejected even when signing in by student ID
+        user = User.objects.get(email='student99@gmail.com')
+        user.is_active = False
+        user.save(update_fields=['is_active'])
+        inactive_resp = self.client.post(
+            self.login_url,
+            {'identifier': 'CSE-2026-099', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(inactive_resp.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_inactive_account_cannot_log_in(self):
         user = User.objects.create_user(
             email='inactive@university.edu',
@@ -1067,6 +1125,61 @@ class PasswordResetTests(APITestCase):
             self.assertEqual(inactive_resp.status_code, status.HTTP_200_OK)
             self.assertEqual(reg_resp.data['detail'], inactive_resp.data['detail'])
             self.assertEqual(len(mail.outbox), 0)
+
+    def test_password_reset_sends_to_recovery_email_and_allows_id_login(self):
+        student = self.users_by_role[UserRole.STUDENT]
+        StudentProfile.objects.update_or_create(
+            user=student,
+            defaults={
+                'student_id': 'CSE-REC-101',
+                'department': 'CSE',
+                'batch_or_semester': 'Fall 2026',
+            },
+        )
+        self.client.force_authenticate(user=student)
+        patch_resp = self.client.patch(
+            reverse('auth-me'),
+            {'recovery_email': 'MyRecovery@Gmail.com'},
+            format='json',
+        )
+        self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_resp.data['user']['recovery_email'], 'myrecovery@gmail.com')
+        self.client.force_authenticate(user=None)
+
+        with override_settings(
+            EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+            FRONTEND_URL='https://tpms.example.edu',
+        ):
+            req_resp = self.client.post(
+                self.request_url,
+                {'email': 'MYRECOVERY@gmail.com'},
+                format='json',
+            )
+            self.assertEqual(req_resp.status_code, status.HTTP_200_OK)
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertEqual(mail.outbox[0].to, ['myrecovery@gmail.com'])
+            self.assertIn(student.email, mail.outbox[0].body)
+
+            uid, token = self._extract_uid_token(mail.outbox[0])
+            complete_resp = self.client.post(
+                self.complete_url,
+                {
+                    'uid': uid,
+                    'token': token,
+                    'new_password': 'NewRecoveryPass!2026',
+                    'confirm_password': 'NewRecoveryPass!2026',
+                },
+                format='json',
+            )
+            self.assertEqual(complete_resp.status_code, status.HTTP_200_OK)
+
+        login_resp = self.client.post(
+            reverse('auth-login'),
+            {'identifier': 'cse-rec-101', 'password': 'NewRecoveryPass!2026'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(login_resp.data['user']['email'], student.email)
 
     def test_password_reset_works_across_all_roles_and_rejects_reuse_or_old_password(self):
         with override_settings(

@@ -25,7 +25,7 @@ export function ForgotPasswordPage() {
 
     const trimmedEmail = email.trim()
     if (!trimmedEmail) {
-      setError('Please enter your university email address.')
+      setError('Please enter your recovery Gmail or account email address.')
       return
     }
 
@@ -61,8 +61,9 @@ export function ForgotPasswordPage() {
             Forgot Password
           </h1>
           <p className="text-sm text-slate-600">
-            Enter your TPMS email address and we will send you a secure,
-            single-use link to reset your password.
+            Enter your recovery Gmail (or your account email if no separate
+            recovery email is set) and we will send you a secure, single-use
+            link to reset your password.
           </p>
         </div>
 
@@ -121,7 +122,7 @@ export function ForgotPasswordPage() {
                   htmlFor="forgot-email"
                   className="block text-sm font-medium text-charcoal"
                 >
-                  Email Address
+                  Recovery Email (Gmail)
                 </label>
                 <input
                   id="forgot-email"
@@ -131,9 +132,12 @@ export function ForgotPasswordPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@university.edu"
+                  placeholder="yourname@gmail.com"
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none"
                 />
+                <p className="mt-1 text-xs text-slate-500">
+                  We send a one-time reset link to this address (expires in 1 hour). Your login email also works if you haven&apos;t set a separate recovery Gmail.
+                </p>
               </div>
 
               <button

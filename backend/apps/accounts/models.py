@@ -126,6 +126,12 @@ class User(AbstractUser):
 
     username = None
     email = models.EmailField('email address', unique=True)
+    recovery_email = models.EmailField(
+        'recovery email address',
+        blank=True,
+        default='',
+        db_index=True,
+    )
     first_name = models.CharField('first name', max_length=150)
     last_name = models.CharField('last name', max_length=150)
     role = models.CharField(
@@ -146,6 +152,8 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         if self.email:
             self.email = self.email.strip().lower()
+        if self.recovery_email:
+            self.recovery_email = self.recovery_email.strip().lower()
         super().save(*args, **kwargs)
 
     @property

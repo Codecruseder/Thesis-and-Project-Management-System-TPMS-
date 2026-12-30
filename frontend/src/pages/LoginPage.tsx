@@ -9,7 +9,7 @@ export function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
 
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -22,14 +22,17 @@ export function LoginPage() {
     e.preventDefault()
     setError(null)
 
-    if (!email.trim() || !password) {
-      setError('Please enter both your email and password.')
+    if (!identifier.trim() || !password) {
+      setError('Please enter both your email or Student ID and password.')
       return
     }
 
     setSubmitting(true)
     try {
-      const signedInUser = await login({ email: email.trim(), password })
+      const signedInUser = await login({
+        identifier: identifier.trim(),
+        password,
+      })
       navigate(ROLE_DASHBOARD_PATHS[signedInUser.role], { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
@@ -70,22 +73,25 @@ export function LoginPage() {
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
           <div>
             <label
-              htmlFor="login-email"
+              htmlFor="login-identifier"
               className="block text-sm font-medium text-charcoal"
             >
-              Email Address
+              Email or Student ID
             </label>
             <input
-              id="login-email"
-              name="email"
-              type="email"
+              id="login-identifier"
+              name="identifier"
+              type="text"
               required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@university.edu"
+              autoComplete="username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="you@gmail.com or CSE-2026-001"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:outline-none"
             />
+            <p className="mt-1 text-xs text-slate-500">
+              Students can sign in with either their email (Gmail) or Student ID.
+            </p>
           </div>
 
           <div>

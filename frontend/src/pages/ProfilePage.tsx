@@ -355,10 +355,20 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-xs font-medium text-slate-500">Email Address</dt>
-            <dd className="mt-1 font-medium text-charcoal">{user.email}</dd>
+            <dd className="mt-1 break-all font-medium text-charcoal">{user.email}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-slate-500">Recovery Email (Gmail)</dt>
+            <dd className="mt-1 break-all font-medium text-charcoal">
+              {user.recovery_email || (
+                <span className="font-normal text-slate-500">
+                  Not set (uses login email)
+                </span>
+              )}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-slate-500">Assigned Role</dt>
