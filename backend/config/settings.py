@@ -102,14 +102,34 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database (PostgreSQL via environment variables)
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+DB_HOST = os.environ.get('DB_HOST', 'localhost')
+DB_PORT = os.environ.get('DB_PORT', '5432')
+DB_OPTIONS: dict[str, object] = {}
+
+DB_SSLMODE = os.environ.get('DB_SSLMODE', '').strip()
+if DB_SSLMODE:
+    DB_OPTIONS['sslmode'] = DB_SSLMODE
+elif DB_HOST not in {'localhost', '127.0.0.1', ''}:
+    DB_OPTIONS['sslmode'] = 'require'
+
+# Supabase's transaction pooler (port 6543) does not support server-side prepared statements in psycopg 3.
+DB_DISABLE_PREPARED_STATEMENTS = _parse_bool(
+    os.environ.get('DB_DISABLE_PREPARED_STATEMENTS'),
+    default=(DB_PORT.strip() == '6543'),
+)
+if DB_DISABLE_PREPARED_STATEMENTS:
+    DB_OPTIONS['prepare_threshold'] = None
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('DB_NAME', 'capstone_connect'),
         'USER': os.environ.get('DB_USER', 'postgres'),
         'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+        'HOST': DB_HOST,
+        'PORT': DB_PORT,
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '0') or '0'),
+        'OPTIONS': DB_OPTIONS,
     }
 }
 
@@ -197,9 +217,13 @@ CSRF_TRUSTED_ORIGINS = _parse_csv(
     default=['http://localhost:5173', 'http://127.0.0.1:5173'],
 )
 
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = 'Lax'
-CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', 'Lax').strip() or 'Lax'
+CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', 'Lax').strip() or 'Lax'
+SESSION_COOKIE_SECURE = _parse_bool(os.environ.get('SESSION_COOKIE_SECURE'), default=False)
+CSRF_COOKIE_SECURE = _parse_bool(os.environ.get('CSRF_COOKIE_SECURE'), default=False)
 CSRF_COOKIE_HTTPONLY = False
 
 # Frontend base URL used when constructing email links (e.g. password reset)
