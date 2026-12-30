@@ -486,7 +486,9 @@ class FacultyRankingListView(APIView):
             {**entry, 'rank': index + 1}
             for index, entry in enumerate(serialized)
         ]
-        return Response({'rankings': ranked}, status=status.HTTP_200_OK)
+        response = Response({'rankings': ranked}, status=status.HTTP_200_OK)
+        response['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=120'
+        return response
 
 
 def _managed_faculty_queryset(authorized_department: str | None):

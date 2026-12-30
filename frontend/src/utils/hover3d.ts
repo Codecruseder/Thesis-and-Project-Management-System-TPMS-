@@ -72,14 +72,20 @@ export function useGlobal3DHover(): void {
     const reducedMotionQuery = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     )
+    // Skip DOM observer and pointer tilt entirely on touch-only mobile devices.
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      return
+    }
 
     let activeLeafCard: HTMLElement | null = null
     let activeParentCard: HTMLElement | null = null
     let activeControl: HTMLElement | null = null
     let rafId = 0
+    let classifyRafId = 0
     let pendingEvent: PointerEvent | null = null
 
     const classifyAllCards = () => {
+      classifyRafId = 0
       document.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach((el) => {
         if (isFloatingOrFixedShell(el)) return
         // Re-evaluate tier when children load asynchronously
@@ -92,18 +98,20 @@ export function useGlobal3DHover(): void {
       })
     }
 
+    const scheduleClassify = () => {
+      if (!classifyRafId) {
+        classifyRafId = window.requestAnimationFrame(classifyAllCards)
+      }
+    }
+
     classifyAllCards()
 
     const observer = new MutationObserver((mutations) => {
-      let shouldScan = false
       for (const m of mutations) {
         if (m.addedNodes.length > 0 || m.removedNodes.length > 0) {
-          shouldScan = true
+          scheduleClassify()
           break
         }
-      }
-      if (shouldScan) {
-        classifyAllCards()
       }
     })
     observer.observe(document.body, { childList: true, subtree: true })
@@ -237,6 +245,9 @@ export function useGlobal3DHover(): void {
 
     return () => {
       observer.disconnect()
+      if (classifyRafId) {
+        window.cancelAnimationFrame(classifyRafId)
+      }
       clearAll()
       document.removeEventListener('pointermove', handlePointerMove)
       document.removeEventListener('pointerleave', clearAll)

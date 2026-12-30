@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ApiError } from '../api/client'
+import { ApiError, prefetchCsrfToken } from '../api/client'
 import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { EyeIcon, EyeOffIcon, GraduationCapIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
@@ -26,6 +26,10 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    prefetchCsrfToken()
+  }, [])
 
   if (user) {
     return <Navigate to={ROLE_DASHBOARD_PATHS[user.role]} replace />

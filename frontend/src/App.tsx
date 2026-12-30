@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import {
   BrowserRouter,
   Navigate,
@@ -13,36 +13,104 @@ import { Navbar } from './components/Navbar'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { useGlobal3DHover } from './utils/hover3d'
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+// Eagerly load primary public entry pages for instant first paint
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
-import { ProfileEditPage } from './pages/ProfileEditPage'
-import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
-import { ResetPasswordPage } from './pages/ResetPasswordPage'
-import { AdminDashboard } from './pages/dashboards/AdminDashboard'
-import { AdminManagementPage } from './pages/admin/AdminManagementPage'
-import { StudentManagementPage } from './pages/admin/StudentManagementPage'
-import { CoordinatorDashboard } from './pages/dashboards/CoordinatorDashboard'
-import { DefensePanelDashboard } from './pages/dashboards/DefensePanelDashboard'
-import { FacultyDashboard } from './pages/dashboards/FacultyDashboard'
-import { StudentDashboard } from './pages/dashboards/StudentDashboard'
-import { FacultyDetailPage } from './pages/faculty/FacultyDetailPage'
-import { FacultyDirectoryPage } from './pages/faculty/FacultyDirectoryPage'
-import { FacultyManagementPage } from './pages/faculty/FacultyManagementPage'
-import { StudentDetailPage } from './pages/students/StudentDetailPage'
-import { StudentDirectoryPage } from './pages/students/StudentDirectoryPage'
-import { FacultyOpportunitiesPage } from './pages/research/FacultyOpportunitiesPage'
-import { OpportunitiesPage } from './pages/research/OpportunitiesPage'
-import { OpportunityDetailPage } from './pages/research/OpportunityDetailPage'
-import { DefenseEvaluationPage } from './pages/projects/DefenseEvaluationPage'
-import { DefenseManagementPage } from './pages/projects/DefenseManagementPage'
-import { DefenseSchedulePage } from './pages/projects/DefenseSchedulePage'
-import { FacultyRunningProjectsPage } from './pages/projects/FacultyRunningProjectsPage'
-import { ProjectReviewPage } from './pages/projects/ProjectReviewPage'
-import { SubmissionsPage } from './pages/projects/SubmissionsPage'
-import { MyTeamPage } from './pages/teams/MyTeamPage'
-import { TeamDetailPage } from './pages/teams/TeamDetailPage'
+
+// Lazy-load secondary and role-specific pages to dramatically shrink the initial bundle
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+)
+const ResetPasswordPage = lazy(() =>
+  import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+)
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+)
+const ProfileEditPage = lazy(() =>
+  import('./pages/ProfileEditPage').then((m) => ({ default: m.ProfileEditPage })),
+)
+const AdminDashboard = lazy(() =>
+  import('./pages/dashboards/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+)
+const AdminManagementPage = lazy(() =>
+  import('./pages/admin/AdminManagementPage').then((m) => ({ default: m.AdminManagementPage })),
+)
+const StudentManagementPage = lazy(() =>
+  import('./pages/admin/StudentManagementPage').then((m) => ({ default: m.StudentManagementPage })),
+)
+const CoordinatorDashboard = lazy(() =>
+  import('./pages/dashboards/CoordinatorDashboard').then((m) => ({ default: m.CoordinatorDashboard })),
+)
+const DefensePanelDashboard = lazy(() =>
+  import('./pages/dashboards/DefensePanelDashboard').then((m) => ({ default: m.DefensePanelDashboard })),
+)
+const FacultyDashboard = lazy(() =>
+  import('./pages/dashboards/FacultyDashboard').then((m) => ({ default: m.FacultyDashboard })),
+)
+const StudentDashboard = lazy(() =>
+  import('./pages/dashboards/StudentDashboard').then((m) => ({ default: m.StudentDashboard })),
+)
+const FacultyDetailPage = lazy(() =>
+  import('./pages/faculty/FacultyDetailPage').then((m) => ({ default: m.FacultyDetailPage })),
+)
+const FacultyDirectoryPage = lazy(() =>
+  import('./pages/faculty/FacultyDirectoryPage').then((m) => ({ default: m.FacultyDirectoryPage })),
+)
+const FacultyManagementPage = lazy(() =>
+  import('./pages/faculty/FacultyManagementPage').then((m) => ({ default: m.FacultyManagementPage })),
+)
+const StudentDetailPage = lazy(() =>
+  import('./pages/students/StudentDetailPage').then((m) => ({ default: m.StudentDetailPage })),
+)
+const StudentDirectoryPage = lazy(() =>
+  import('./pages/students/StudentDirectoryPage').then((m) => ({ default: m.StudentDirectoryPage })),
+)
+const FacultyOpportunitiesPage = lazy(() =>
+  import('./pages/research/FacultyOpportunitiesPage').then((m) => ({ default: m.FacultyOpportunitiesPage })),
+)
+const OpportunitiesPage = lazy(() =>
+  import('./pages/research/OpportunitiesPage').then((m) => ({ default: m.OpportunitiesPage })),
+)
+const OpportunityDetailPage = lazy(() =>
+  import('./pages/research/OpportunityDetailPage').then((m) => ({ default: m.OpportunityDetailPage })),
+)
+const DefenseEvaluationPage = lazy(() =>
+  import('./pages/projects/DefenseEvaluationPage').then((m) => ({ default: m.DefenseEvaluationPage })),
+)
+const DefenseManagementPage = lazy(() =>
+  import('./pages/projects/DefenseManagementPage').then((m) => ({ default: m.DefenseManagementPage })),
+)
+const DefenseSchedulePage = lazy(() =>
+  import('./pages/projects/DefenseSchedulePage').then((m) => ({ default: m.DefenseSchedulePage })),
+)
+const FacultyRunningProjectsPage = lazy(() =>
+  import('./pages/projects/FacultyRunningProjectsPage').then((m) => ({ default: m.FacultyRunningProjectsPage })),
+)
+const ProjectReviewPage = lazy(() =>
+  import('./pages/projects/ProjectReviewPage').then((m) => ({ default: m.ProjectReviewPage })),
+)
+const SubmissionsPage = lazy(() =>
+  import('./pages/projects/SubmissionsPage').then((m) => ({ default: m.SubmissionsPage })),
+)
+const MyTeamPage = lazy(() =>
+  import('./pages/teams/MyTeamPage').then((m) => ({ default: m.MyTeamPage })),
+)
+const TeamDetailPage = lazy(() =>
+  import('./pages/teams/TeamDetailPage').then((m) => ({ default: m.TeamDetailPage })),
+)
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center p-6">
+      <div className="flex items-center gap-2.5 text-sm font-medium text-slate-500">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-university-600 border-t-transparent" />
+        <span>Loading...</span>
+      </div>
+    </div>
+  )
+}
 
 function StandardShell() {
   return (
@@ -74,7 +142,8 @@ function App() {
       <ScrollToTop />
       <AuthProvider>
         <ErrorBoundary>
-          <Routes>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
             <Route element={<StandardShell />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/register" element={<RegisterPage />} />
@@ -322,7 +391,8 @@ function App() {
           />
 
           <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>

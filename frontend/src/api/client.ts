@@ -45,7 +45,7 @@ function getCookie(name: string): string | null {
   return null
 }
 
-async function ensureCsrfToken(): Promise<string | null> {
+export async function ensureCsrfToken(): Promise<string | null> {
   const existing = getCookie('csrftoken')
   if (existing) return existing
 
@@ -55,6 +55,10 @@ async function ensureCsrfToken(): Promise<string | null> {
     headers: { Accept: 'application/json' },
   })
   return getCookie('csrftoken')
+}
+
+export function prefetchCsrfToken(): void {
+  void ensureCsrfToken().catch(() => {})
 }
 
 function parseErrorPayload(payload: unknown, fallback: string): {

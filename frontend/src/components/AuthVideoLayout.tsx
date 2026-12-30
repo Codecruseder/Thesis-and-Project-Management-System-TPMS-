@@ -16,6 +16,7 @@ export function AuthVideoLayout({
         src="/auth-bg-poster.jpg"
         alt=""
         aria-hidden="true"
+        fetchPriority="high"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center brightness-[1.03] contrast-[1.08] saturate-[1.35]"
       />
 
