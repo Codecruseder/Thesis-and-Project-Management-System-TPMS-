@@ -236,7 +236,9 @@ PASSWORD_RESET_TIMEOUT = int(os.environ.get('PASSWORD_RESET_TIMEOUT', '3600') or
 TPMS_DEFAULT_TEAM_MIN_SIZE = int(os.environ.get('TPMS_DEFAULT_TEAM_MIN_SIZE', '2') or '2')
 TPMS_DEFAULT_TEAM_MAX_SIZE = int(os.environ.get('TPMS_DEFAULT_TEAM_MAX_SIZE', '4') or '4')
 
-# Email configuration (defaults to console backend in local dev when SMTP is not configured)
+# Email configuration
+# Priority: explicit EMAIL_BACKEND -> Brevo HTTPS API (Render free tier) -> SMTP -> console
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587') or '587')
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
@@ -249,7 +251,9 @@ DEFAULT_FROM_EMAIL = (
     or 'TPMS Support <no-reply@tpms.local>'
 )
 EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip() or (
-    'django.core.mail.backends.smtp.EmailBackend'
+    'apps.accounts.email_backends.BrevoEmailBackend'
+    if BREVO_API_KEY
+    else 'django.core.mail.backends.smtp.EmailBackend'
     if EMAIL_HOST
     else 'django.core.mail.backends.console.EmailBackend'
 )
