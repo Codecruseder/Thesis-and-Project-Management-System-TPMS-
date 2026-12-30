@@ -69,6 +69,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.gzip.GZipMiddleware',
     # CorsMiddleware must run before CommonMiddleware so CORS headers are added cleanly.
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -128,7 +129,8 @@ DATABASES = {
         'PASSWORD': os.environ.get('DB_PASSWORD', ''),
         'HOST': DB_HOST,
         'PORT': DB_PORT,
-        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '0') or '0'),
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '300') or '300'),
+        'CONN_HEALTH_CHECKS': _parse_bool(os.environ.get('DB_CONN_HEALTH_CHECKS'), default=False),
         'OPTIONS': DB_OPTIONS,
     }
 }

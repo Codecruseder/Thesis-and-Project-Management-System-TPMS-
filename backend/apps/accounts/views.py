@@ -2,7 +2,7 @@ import logging
 import secrets
 
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -25,10 +25,12 @@ from .models import (
     FacultyProfile,
     Notification,
     NotificationType,
+    StoredMedia,
     StudentProfile,
     User,
     UserRole,
     delete_stored_picture,
+    optimize_profile_picture,
 )
 from .notifications import create_notification
 from .permissions import (
@@ -119,35 +121,44 @@ class LoginView(APIView):
 
         candidate = None
         if '@' in identifier:
-            candidate = User.objects.filter(email__iexact=identifier.lower()).first()
+            candidate = (
+                User.objects.select_related(
+                    'student_profile',
+                    'faculty_profile',
+                    'coordinator_profile',
+                )
+                .filter(email__iexact=identifier.lower())
+                .first()
+            )
         else:
             student_profile = (
-                StudentProfile.objects.select_related('user')
+                StudentProfile.objects.select_related(
+                    'user',
+                    'user__student_profile',
+                    'user__faculty_profile',
+                    'user__coordinator_profile',
+                )
                 .filter(student_id__iexact=identifier)
                 .first()
             )
             if student_profile is not None:
                 candidate = student_profile.user
 
-        if candidate is not None and candidate.check_password(password) and not candidate.is_active:
-            return Response(
-                {'detail': 'This account is inactive. Please contact an administrator.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        user = (
-            authenticate(request, email=candidate.email, password=password)
-            if candidate is not None
-            else None
-        )
-        if user is None:
+        if candidate is None or not candidate.check_password(password):
             return Response(
                 {'detail': 'Invalid email, student ID, or password.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        login(request, user)
-        return Response({'user': UserSerializer(user).data}, status=status.HTTP_200_OK)
+        if not candidate.is_active:
+            return Response(
+                {'detail': 'This account is inactive. Please contact an administrator.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        candidate.backend = 'django.contrib.auth.backends.ModelBackend'
+        login(request, candidate)
+        return Response({'user': UserSerializer(candidate).data}, status=status.HTTP_200_OK)
 
 
 class LogoutView(APIView):
@@ -190,12 +201,24 @@ class CurrentUserView(APIView):
 
 
 def _replace_profile_picture(profile, uploaded_file) -> None:
-    """Validate and save a new profile picture, removing the prior file afterwards."""
+    """Optimize, persist to disk + PostgreSQL StoredMedia, and remove the prior file."""
     previous_picture = profile.profile_picture
     previous_name = previous_picture.name if previous_picture else ''
-    profile.profile_picture = uploaded_file
+    optimized_file, content_type = optimize_profile_picture(uploaded_file)
+    image_bytes = optimized_file.read()
+    optimized_file.seek(0)
+    profile.profile_picture = optimized_file
     profile.save(update_fields=['profile_picture', 'updated_at'])
-    if previous_name and previous_name != profile.profile_picture.name:
+    stored_name = profile.profile_picture.name
+    if stored_name:
+        StoredMedia.objects.update_or_create(
+            name=stored_name,
+            defaults={
+                'content_type': content_type,
+                'data': image_bytes,
+            },
+        )
+    if previous_name and previous_name != stored_name:
         delete_stored_picture(previous_picture)
 
 

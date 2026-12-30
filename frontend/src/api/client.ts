@@ -1,6 +1,23 @@
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
 export const API_BASE_URL = rawBaseUrl.trim().replace(/\/+$/, '')
 
+export function resolveMediaUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim() ?? ''
+  if (!trimmed) return null
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed
+  }
+  if (trimmed.startsWith('/') && API_BASE_URL) {
+    return `${API_BASE_URL}${trimmed}`
+  }
+  return trimmed
+}
+
 export type FieldErrors = Record<string, string[]>
 
 export class ApiError extends Error {

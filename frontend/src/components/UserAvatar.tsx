@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { resolveMediaUrl } from '../api/client'
 import { getInitials } from '../utils/profile'
 
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
@@ -50,7 +51,7 @@ export function UserAvatar({
   className = '',
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const normalizedSrc = src?.trim() || null
+  const normalizedSrc = resolveMediaUrl(src)
   const showImage = Boolean(normalizedSrc && failedSrc !== normalizedSrc)
   const initials = getInitials({ firstName, lastName, fullName, email })
   const accessibleLabel =

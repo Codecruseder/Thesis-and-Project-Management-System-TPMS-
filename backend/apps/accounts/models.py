@@ -1,11 +1,13 @@
+from io import BytesIO
 import os
 import uuid
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.db import models
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_PROFILE_PICTURE_SIZE_BYTES = 2 * 1024 * 1024
 ALLOWED_PROFILE_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
@@ -59,16 +61,61 @@ def faculty_profile_picture_path(instance, filename: str) -> str:
 
 
 def delete_stored_picture(file_field) -> None:
-    """Safely remove an orphaned profile picture from storage without failing on missing files."""
+    """Safely remove an orphaned profile picture from disk storage and StoredMedia."""
     if not file_field:
         return
     file_name = getattr(file_field, 'name', '')
     storage = getattr(file_field, 'storage', None)
+    if file_name:
+        try:
+            StoredMedia.objects.filter(name=file_name).delete()
+        except Exception:
+            pass
     if file_name and storage is not None:
         try:
             storage.delete(file_name)
         except OSError:
             pass
+
+
+def optimize_profile_picture(uploaded_file) -> tuple[ContentFile, str]:
+    """Resize/compress an uploaded avatar to <= 512x512 for fast loading and compact DB storage."""
+    if hasattr(uploaded_file, 'seek'):
+        uploaded_file.seek(0)
+    with Image.open(uploaded_file) as raw_img:
+        img = ImageOps.exif_transpose(raw_img)
+        img.thumbnail((512, 512), Image.Resampling.LANCZOS)
+        buf = BytesIO()
+        if img.mode in ('RGBA', 'LA', 'P'):
+            img.save(buf, format='WEBP', quality=82, method=4)
+            ext = '.webp'
+            content_type = 'image/webp'
+        else:
+            img.convert('RGB').save(buf, format='JPEG', quality=82, optimize=True)
+            ext = '.jpg'
+            content_type = 'image/jpeg'
+    content = buf.getvalue()
+    return ContentFile(content, name=f'avatar{ext}'), content_type
+
+
+class StoredMedia(models.Model):
+    """
+    Persistent PostgreSQL-backed copy of uploaded media files (avatars).
+
+    Ensures profile pictures survive ephemeral disk resets on free hosting
+    (e.g. Render) without requiring an external paid storage bucket.
+    """
+
+    name = models.CharField(max_length=255, unique=True, db_index=True)
+    content_type = models.CharField(max_length=100, default='image/jpeg')
+    data = models.BinaryField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self) -> str:
+        return f'{self.name} ({self.content_type})'
 
 
 class UserRole(models.TextChoices):
