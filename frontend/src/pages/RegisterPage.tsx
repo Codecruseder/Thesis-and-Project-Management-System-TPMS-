@@ -75,16 +75,16 @@ export function RegisterPage() {
     ))
 
   return (
-    <AuthVideoLayout maxWidthClass="max-w-[340px] sm:max-w-xl">
-      <div className="rounded-2xl border border-white/50 bg-white/90 p-3.5 shadow-2xl backdrop-blur-md sm:p-8">
-        <div className="space-y-1 border-b border-slate-200/70 pb-2.5 sm:space-y-2 sm:pb-5">
-          <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-university-50 text-university-600 sm:h-10 sm:w-10">
-            <GraduationCapIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+    <AuthVideoLayout maxWidthClass="max-w-[340px] sm:max-w-[490px]">
+      <div className="rounded-2xl border border-white/50 bg-white/90 p-3.5 shadow-2xl backdrop-blur-md sm:p-5">
+        <div className="space-y-1 border-b border-slate-200/70 pb-2.5 sm:pb-3.5">
+          <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-university-50 text-university-600 sm:h-9 sm:w-9">
+            <GraduationCapIcon className="h-4 w-4" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-charcoal sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-charcoal">
             Student Registration
           </h1>
-          <p className="text-xs text-slate-600 sm:text-sm">
+          <p className="text-xs text-slate-600 sm:text-[13px]">
             Create your TPMS student account. Staff and faculty accounts are
             provisioned by administrators.
           </p>
@@ -93,18 +93,18 @@ export function RegisterPage() {
         {error && (
           <div
             role="alert"
-            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 sm:mt-4 sm:px-4 sm:py-3 sm:text-sm"
+            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 sm:text-[13px]"
           >
             {error}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 space-y-2.5 sm:mt-6 sm:space-y-4">
-          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
             <div>
               <label
                 htmlFor="first_name"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 First Name
               </label>
@@ -115,7 +115,7 @@ export function RegisterPage() {
                 required
                 value={form.first_name}
                 onChange={(e) => updateField('first_name', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
               />
               {renderFieldError('first_name')}
             </div>
@@ -123,7 +123,7 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="last_name"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 Last Name
               </label>
@@ -134,7 +134,7 @@ export function RegisterPage() {
                 required
                 value={form.last_name}
                 onChange={(e) => updateField('last_name', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
               />
               {renderFieldError('last_name')}
             </div>
@@ -143,7 +143,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 sm:text-[13px]"
             >
               Email Address
             </label>
@@ -156,7 +156,7 @@ export function RegisterPage() {
               value={form.email}
               onChange={(e) => updateField('email', e.target.value)}
               placeholder="student@university.edu"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
             />
             {renderFieldError('email')}
           </div>
@@ -165,7 +165,7 @@ export function RegisterPage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="recovery_email"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 Recovery Email (Gmail)
               </label>
@@ -179,7 +179,7 @@ export function RegisterPage() {
               value={form.recovery_email}
               onChange={(e) => updateField('recovery_email', e.target.value)}
               placeholder="yourname@gmail.com"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
             />
             <p className="mt-1 text-xs text-slate-500">
               Used to receive password reset links if you forget your password. Leave blank to use your login email.
@@ -187,11 +187,11 @@ export function RegisterPage() {
             {renderFieldError('recovery_email')}
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
             <div>
               <label
                 htmlFor="student_id"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 Student ID
               </label>
@@ -203,7 +203,7 @@ export function RegisterPage() {
                 value={form.student_id}
                 onChange={(e) => updateField('student_id', e.target.value)}
                 placeholder="e.g. CSE-2026-001"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
               />
               {renderFieldError('student_id')}
             </div>
@@ -211,7 +211,7 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="batch_or_semester"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 Batch / Semester
               </label>
@@ -223,7 +223,7 @@ export function RegisterPage() {
                 value={form.batch_or_semester}
                 onChange={(e) => updateField('batch_or_semester', e.target.value)}
                 placeholder="e.g. Fall 2026"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
               />
               {renderFieldError('batch_or_semester')}
             </div>
@@ -232,7 +232,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="department"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 sm:text-[13px]"
             >
               Department
             </label>
@@ -244,16 +244,16 @@ export function RegisterPage() {
               value={form.department}
               onChange={(e) => updateField('department', e.target.value)}
               placeholder="e.g. Computer Science & Engineering"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-2 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
             />
             {renderFieldError('department')}
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 Password
               </label>
@@ -266,7 +266,7 @@ export function RegisterPage() {
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => updateField('password', e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white/95 py-2 pr-10 pl-3 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white/95 py-1.5 pr-10 pl-3 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
                 />
                 <button
                   type="button"
@@ -287,7 +287,7 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="confirm_password"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 sm:text-[13px]"
               >
                 Confirm Password
               </label>
@@ -300,7 +300,7 @@ export function RegisterPage() {
                   autoComplete="new-password"
                   value={form.confirm_password}
                   onChange={(e) => updateField('confirm_password', e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white/95 py-2 pr-10 pl-3 text-sm text-slate-900 focus:border-university-600 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white/95 py-1.5 pr-10 pl-3 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
                 />
                 <button
                   type="button"
@@ -326,13 +326,13 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2.5 sm:text-sm"
+            className="w-full cursor-pointer rounded-lg bg-university-600 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-university-700 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2 sm:text-[13px]"
           >
             {submitting ? 'Creating Student Account...' : 'Create Student Account'}
           </button>
         </form>
 
-        <p className="mt-2.5 text-center text-xs text-slate-600 sm:mt-5 sm:text-sm">
+        <p className="mt-2.5 text-center text-xs text-slate-600 sm:mt-3.5">
           Already have an account?{' '}
           <Link to="/login" className="font-semibold text-university-600 hover:underline">
             Sign in

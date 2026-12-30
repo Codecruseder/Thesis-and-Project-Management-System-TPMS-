@@ -10,7 +10,7 @@ export function AuthVideoLayout({
   maxWidthClass = 'max-w-md',
 }: AuthVideoLayoutProps) {
   return (
-    <main className="relative flex min-h-[calc(100svh-4rem)] w-full items-center justify-center overflow-hidden bg-navy-950 px-5 py-6 sm:px-6 sm:py-12">
+    <main className="relative flex min-h-[calc(100svh-4rem)] w-full items-center justify-center overflow-hidden bg-navy-950 px-5 py-6 sm:px-6 sm:py-8">
       {/* Static poster fallback (always visible before video loads and under prefers-reduced-motion) */}
       <img
         src="/auth-bg-poster.jpg"
