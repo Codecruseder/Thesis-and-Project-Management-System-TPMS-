@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
-  fetchCurrentUser,
+  fetchSessionUser,
   loginUser,
   logoutUser,
   registerStudent,
 } from '../api/auth'
-import { ApiError } from '../api/client'
 import type {
   LoginPayload,
   StudentRegisterPayload,
@@ -19,17 +18,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true
-    fetchCurrentUser()
+    fetchSessionUser()
       .then((currentUser) => {
         if (active) setUser(currentUser)
       })
-      .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          setUser(null)
-        } else {
-          setUser(null)
-        }
+      .catch(() => {
+        if (active) setUser(null)
       })
       .finally(() => {
         if (active) setIsLoading(false)
@@ -57,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const currentUser = await fetchCurrentUser()
+      const currentUser = await fetchSessionUser()
       setUser(currentUser)
       return currentUser
     } catch {

@@ -21,10 +21,28 @@ from .models import (
 
 
 def get_profile_picture_url(profile) -> str | None:
-    """Return a clean relative /media/... URL when a profile picture is stored."""
+    """Return a /media/... URL only when the file exists on disk or in StoredMedia."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    from .models import StoredMedia
+
     picture = getattr(profile, 'profile_picture', None)
     if not picture:
         return None
+    name = (getattr(picture, 'name', '') or '').lstrip('/').replace('\\', '/')
+    if not name:
+        return None
+
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    disk_path = (media_root / name).resolve()
+    exists = (
+        media_root in disk_path.parents and disk_path.is_file()
+    ) or StoredMedia.objects.filter(name=name).exists()
+    if not exists:
+        return None
+
     try:
         return picture.url
     except ValueError:

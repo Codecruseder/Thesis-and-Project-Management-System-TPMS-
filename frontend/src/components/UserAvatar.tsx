@@ -51,26 +51,15 @@ export function UserAvatar({
   className = '',
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const normalizedSrc = resolveMediaUrl(src)
   const showImage = Boolean(normalizedSrc && failedSrc !== normalizedSrc)
+  const imageLoaded = Boolean(showImage && loadedSrc === normalizedSrc)
   const initials = getInitials({ firstName, lastName, fullName, email })
   const accessibleLabel =
     alt || fullName?.trim() || `${firstName ?? ''} ${lastName ?? ''}`.trim() || email || 'User avatar'
 
   const baseClasses = `relative inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold select-none ${SIZE_CLASSES[size]} ${SHAPE_CLASSES[shape]} ${className}`
-
-  if (showImage && normalizedSrc) {
-    return (
-      <span className={`${baseClasses} bg-slate-100 ring-1 ring-slate-200`}>
-        <img
-          src={normalizedSrc}
-          alt={accessibleLabel}
-          onError={() => setFailedSrc(normalizedSrc)}
-          className="h-full w-full object-cover object-top"
-        />
-      </span>
-    )
-  }
 
   return (
     <span
@@ -78,7 +67,18 @@ export function UserAvatar({
       aria-label={accessibleLabel}
       className={`${baseClasses} ${TONE_CLASSES[tone]}`}
     >
-      {initials}
+      <span aria-hidden="true">{initials}</span>
+      {showImage && normalizedSrc && (
+        <img
+          src={normalizedSrc}
+          alt={accessibleLabel}
+          onLoad={() => setLoadedSrc(normalizedSrc)}
+          onError={() => setFailedSrc(normalizedSrc)}
+          className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
     </span>
   )
 }

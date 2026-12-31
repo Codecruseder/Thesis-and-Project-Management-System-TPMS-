@@ -128,11 +128,35 @@ function StandardShell() {
 }
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
 
   useEffect(() => {
+    if (hash) {
+      const targetId = decodeURIComponent(hash.slice(1))
+      let attempts = 0
+      let timer: number | undefined
+
+      const scrollToTarget = () => {
+        const el = document.getElementById(targetId)
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          return
+        }
+        attempts += 1
+        if (attempts < 15) {
+          timer = window.setTimeout(scrollToTarget, 50)
+        }
+      }
+
+      const raf = window.requestAnimationFrame(scrollToTarget)
+      return () => {
+        window.cancelAnimationFrame(raf)
+        if (timer !== undefined) window.clearTimeout(timer)
+      }
+    }
+
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [pathname])
+  }, [pathname, hash])
 
   return null
 }

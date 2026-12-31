@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+html {
+  scroll-padding-top: 5.5rem;
+}
+
 @theme {
   --color-navy-950: #102a56;
   --color-navy-900: #163770;

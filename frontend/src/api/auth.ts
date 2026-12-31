@@ -175,6 +175,14 @@ export async function completePasswordReset(payload: {
   return res.detail
 }
 
+export async function fetchSessionUser(): Promise<User | null> {
+  const res = await apiRequest<{ authenticated: boolean; user: User | null }>(
+    '/api/auth/session/',
+    { method: 'GET' },
+  )
+  return res.authenticated ? res.user : null
+}
+
 export async function fetchCurrentUser(): Promise<User> {
   const res = await apiRequest<UserEnvelope>('/api/auth/me/')
   return res.user

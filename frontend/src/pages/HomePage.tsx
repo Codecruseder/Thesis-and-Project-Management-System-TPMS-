@@ -341,7 +341,10 @@ export function HomePage() {
       </section>
 
       {/* Visual Academic Workflow Sequence */}
-      <section id="workflow" className="border-b border-slate-200 bg-white py-14">
+      <section
+        id="workflow"
+        className="scroll-mt-24 border-b border-slate-200 bg-white py-14"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-university-600">
@@ -586,7 +589,7 @@ export function HomePage() {
       {/* Platform Capabilities Matrix */}
       <section
         id="capabilities"
-        className="border-t border-slate-200 bg-white py-14"
+        className="scroll-mt-24 border-t border-slate-200 bg-white py-14"
       >
         <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
           <div className="max-w-2xl space-y-2">

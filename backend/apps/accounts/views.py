@@ -226,6 +226,23 @@ class LogoutView(APIView):
         return Response({'detail': 'Logged out successfully.'}, status=status.HTTP_200_OK)
 
 
+class SessionStatusView(APIView):
+    """Returns 200 OK with auth state so public pages never trigger HTTP 403 on boot."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        if request.user.is_authenticated:
+            return Response(
+                {'authenticated': True, 'user': UserSerializer(request.user).data},
+                status=status.HTTP_200_OK,
+            )
+        return Response(
+            {'authenticated': False, 'user': None},
+            status=status.HTTP_200_OK,
+        )
+
+
 class CurrentUserView(APIView):
     """Returns or updates the currently authenticated user's profile."""
 
