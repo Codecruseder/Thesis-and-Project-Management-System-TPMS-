@@ -261,7 +261,7 @@ export function VerifyEmailPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@university.edu"
+                  placeholder="yourname@gmail.com"
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:text-[13px]"
                 />
               </div>

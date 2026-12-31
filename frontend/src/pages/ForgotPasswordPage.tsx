@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { requestPasswordReset } from '../api/auth'
 import { ApiError } from '../api/client'
+import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { ArrowLeftIcon, CheckCircleIcon, MailIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
 import { ROLE_DASHBOARD_PATHS } from '../types/auth'
@@ -51,8 +52,8 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12 sm:px-6">
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
+    <AuthVideoLayout maxWidthClass="max-w-[340px] sm:max-w-[440px]">
+      <div className="rounded-2xl border border-white/50 bg-white/92 p-4 shadow-2xl backdrop-blur-md sm:p-6">
         <div className="space-y-2 border-b border-slate-100 pb-5">
           <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-university-50 text-university-600">
             <MailIcon className="h-5 w-5" />
@@ -153,7 +154,7 @@ export function ForgotPasswordPage() {
               Remembered your password?{' '}
               <Link
                 to="/login"
-                className="font-semibold text-university-600 hover:underline"
+                className="whitespace-nowrap font-semibold text-university-600 hover:underline"
               >
                 Return to Sign In
               </Link>
@@ -161,6 +162,6 @@ export function ForgotPasswordPage() {
           </>
         )}
       </div>
-    </main>
+    </AuthVideoLayout>
   )
 }

@@ -38,6 +38,38 @@ export function RegisterPage() {
 
   const updateField = (field: keyof typeof form, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }))
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev }
+        delete next[field]
+        return next
+      })
+    }
+  }
+
+  const validateEmailFieldOnBlur = (field: 'email' | 'recovery_email') => {
+    const raw = form[field]
+    if (field === 'recovery_email' && !raw.trim()) {
+      setFieldErrors((prev) => {
+        const next = { ...prev }
+        delete next.recovery_email
+        return next
+      })
+      return
+    }
+    const err = validateGmailAddress(
+      raw,
+      field === 'email' ? 'Login Gmail' : 'Recovery Gmail',
+    )
+    setFieldErrors((prev) => {
+      const next = { ...prev }
+      if (err) {
+        next[field] = [err]
+      } else {
+        delete next[field]
+      }
+      return next
+    })
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -174,6 +206,7 @@ export function RegisterPage() {
               autoComplete="email"
               value={form.email}
               onChange={(e) => updateField('email', e.target.value)}
+              onBlur={() => validateEmailFieldOnBlur('email')}
               placeholder="yourname@gmail.com"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
             />
@@ -197,6 +230,7 @@ export function RegisterPage() {
               autoComplete="email"
               value={form.recovery_email}
               onChange={(e) => updateField('recovery_email', e.target.value)}
+              onBlur={() => validateEmailFieldOnBlur('recovery_email')}
               placeholder="yourname@gmail.com"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
             />
