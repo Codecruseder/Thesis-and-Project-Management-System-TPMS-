@@ -57,8 +57,14 @@ export function RegisterPage() {
 
     setSubmitting(true)
     try {
-      const createdUser = await register(form)
-      navigate(ROLE_DASHBOARD_PATHS[createdUser.role], { replace: true })
+      const result = await register(form)
+      navigate(`/verify-email?email=${encodeURIComponent(result.email)}`, {
+        replace: true,
+        state: {
+          email: result.email,
+          notice: result.detail,
+        },
+      })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)

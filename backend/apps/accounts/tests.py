@@ -21,12 +21,49 @@ User = get_user_model()
 
 class Phase1AuthAndRBACTests(APITestCase):
     def setUp(self):
+        cache.clear()
         self.register_url = reverse('auth-register')
+        self.verify_email_url = reverse('auth-verify-email')
         self.login_url = reverse('auth-login')
         self.logout_url = reverse('auth-logout')
         self.me_url = reverse('auth-me')
         self.csrf_url = reverse('auth-csrf')
         self.faculty_me_url = reverse('faculty-me')
+
+    def _extract_code(self) -> str:
+        body = mail.outbox[-1].body
+        match = re.search(r'\b(\d{6})\b', body)
+        self.assertIsNotNone(match, f'Expected 6-digit code in email body:\n{body}')
+        return match.group(1)
+
+    def _extract_token(self) -> str:
+        body = mail.outbox[-1].body
+        match = re.search(r'token=([A-Za-z0-9\-_]+)', body)
+        self.assertIsNotNone(match, f'Expected token link in email body:\n{body}')
+        return match.group(1)
+
+    def _register_verify_and_login(self, client=None, csrf_token=None, **overrides):
+        c = client or self.client
+        extra = {'HTTP_X_CSRFTOKEN': csrf_token} if csrf_token else {}
+        payload = self._student_payload(**overrides)
+        reg = c.post(self.register_url, payload, format='json', **extra)
+        self.assertEqual(reg.status_code, status.HTTP_201_CREATED)
+        code = self._extract_code()
+        ver = c.post(
+            self.verify_email_url,
+            {'email': payload['email'], 'code': code},
+            format='json',
+            **extra,
+        )
+        self.assertEqual(ver.status_code, status.HTTP_200_OK)
+        login_resp = c.post(
+            self.login_url,
+            {'email': payload['email'], 'password': payload['password']},
+            format='json',
+            **extra,
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        return reg, ver, login_resp
 
     def _student_payload(self, **overrides):
         data = {
@@ -50,20 +87,40 @@ class Phase1AuthAndRBACTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(response.data['verification_required'])
         user = User.objects.get(email='student1@university.edu')
         self.assertEqual(user.role, UserRole.STUDENT)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
+        self.assertFalse(user.is_active)
+        self.assertFalse(user.is_email_verified)
         self.assertTrue(user.check_password('StrongPassword!2026'))
 
         profile = StudentProfile.objects.get(user=user)
         self.assertEqual(profile.student_id, 'CSE-2026-001')
         self.assertEqual(profile.department, 'Computer Science')
-        self.assertEqual(response.data['user']['role'], UserRole.STUDENT)
-        self.assertEqual(
-            response.data['user']['student_profile']['student_id'],
-            'CSE-2026-001',
+
+        # Must not be auto-logged in before verification
+        self.assertEqual(self.client.get(self.me_url).status_code, status.HTTP_403_FORBIDDEN)
+        blocked_login = self.client.post(
+            self.login_url,
+            {'email': 'student1@university.edu', 'password': 'StrongPassword!2026'},
+            format='json',
         )
+        self.assertEqual(blocked_login.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(blocked_login.data['code'], 'EMAIL_NOT_VERIFIED')
+
+        # Verifying with 6-digit code activates account and enables login
+        code = self._extract_code()
+        ver = self.client.post(
+            self.verify_email_url,
+            {'email': 'student1@university.edu', 'code': code},
+            format='json',
+        )
+        self.assertEqual(ver.status_code, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertTrue(user.is_email_verified)
 
     def test_registration_allows_6_char_password_matching_name_or_digits(self):
         # Allows password containing email/name with length 6
@@ -130,7 +187,7 @@ class Phase1AuthAndRBACTests(APITestCase):
             )
 
     def test_login_logout_and_current_user_flow(self):
-        self.client.post(self.register_url, self._student_payload(), format='json')
+        self._register_verify_and_login()
         self.client.post(self.logout_url)
 
         unauth_me = self.client.get(self.me_url)
@@ -158,9 +215,9 @@ class Phase1AuthAndRBACTests(APITestCase):
             email='student99@gmail.com',
             recovery_email='Recovery99@Gmail.com',
         )
-        reg_resp = self.client.post(self.register_url, payload, format='json')
+        reg_resp, _, login_resp = self._register_verify_and_login(**payload)
         self.assertEqual(reg_resp.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(reg_resp.data['user']['recovery_email'], 'recovery99@gmail.com')
+        self.assertEqual(login_resp.data['user']['recovery_email'], 'recovery99@gmail.com')
         self.client.post(self.logout_url)
 
         # Login with lowercase student ID via identifier field
@@ -229,7 +286,7 @@ class Phase1AuthAndRBACTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_user_cannot_change_own_role_or_privileges(self):
-        self.client.post(self.register_url, self._student_payload(), format='json')
+        self._register_verify_and_login()
 
         resp = self.client.patch(
             self.me_url,
@@ -255,7 +312,7 @@ class Phase1AuthAndRBACTests(APITestCase):
         )
 
     def test_student_cannot_access_privileged_endpoints(self):
-        self.client.post(self.register_url, self._student_payload(), format='json')
+        self._register_verify_and_login()
 
         self.assertEqual(
             self.client.get(reverse('dashboard-student')).status_code,
@@ -345,17 +402,14 @@ class Phase1AuthAndRBACTests(APITestCase):
         )
         self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
 
-        # Obtaining CSRF cookie and sending X-CSRFToken allows registration
+        # Obtaining CSRF cookie and sending X-CSRFToken allows registration + verify + login
         csrf_client.get(self.csrf_url)
         csrf_token = csrf_client.cookies['csrftoken'].value
-        allowed = csrf_client.post(
-            self.register_url,
-            self._student_payload(
-                email='csrfstudent@university.edu',
-                student_id='CSE-CSRF-01',
-            ),
-            format='json',
-            HTTP_X_CSRFTOKEN=csrf_token,
+        allowed, _, _ = self._register_verify_and_login(
+            client=csrf_client,
+            csrf_token=csrf_token,
+            email='csrfstudent@university.edu',
+            student_id='CSE-CSRF-01',
         )
         self.assertEqual(allowed.status_code, status.HTTP_201_CREATED)
 
@@ -1950,3 +2004,147 @@ class ContactSocialStudentDirectoryAndNotificationTests(APITestCase):
         mark_all = self.client.post(reverse('notification-read-all'))
         self.assertEqual(mark_all.status_code, status.HTTP_200_OK)
         self.assertEqual(mark_all.data['unread_count'], 0)
+
+
+class EmailVerificationAndChangeTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.register_url = reverse('auth-register')
+        self.verify_url = reverse('auth-verify-email')
+        self.resend_url = reverse('auth-verify-email-resend')
+        self.fix_pending_url = reverse('auth-register-update-email')
+        self.change_req_url = reverse('auth-email-change-request')
+        self.login_url = reverse('auth-login')
+        self.me_url = reverse('auth-me')
+
+    def _register_payload(self, **overrides):
+        data = {
+            'email': 'typo@example.com',
+            'password': 'StrongPassword!2026',
+            'confirm_password': 'StrongPassword!2026',
+            'first_name': 'Sazzad',
+            'last_name': 'Riyal',
+            'student_id': '41240102999',
+            'department': 'CSE',
+            'batch_or_semester': 'Fall 2026',
+        }
+        data.update(overrides)
+        return data
+
+    def _extract_code(self) -> str:
+        match = re.search(r'\b(\d{6})\b', mail.outbox[-1].body)
+        self.assertIsNotNone(match)
+        return match.group(1)
+
+    def _extract_token(self) -> str:
+        match = re.search(r'token=([A-Za-z0-9\-_]+)', mail.outbox[-1].body)
+        self.assertIsNotNone(match)
+        return match.group(1)
+
+    def test_verify_registration_via_one_click_link(self):
+        resp = self.client.post(self.register_url, self._register_payload(email='link@gmail.com'), format='json')
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        token = self._extract_token()
+
+        ver = self.client.post(self.verify_url, {'token': token}, format='json')
+        self.assertEqual(ver.status_code, status.HTTP_200_OK)
+        self.assertTrue(ver.data['verified'])
+        user = User.objects.get(email='link@gmail.com')
+        self.assertTrue(user.is_active)
+        self.assertTrue(user.is_email_verified)
+
+        # Token is single-use
+        reuse = self.client.post(self.verify_url, {'token': token}, format='json')
+        self.assertEqual(reuse.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_fix_mistyped_email_before_activation(self):
+        self.client.post(self.register_url, self._register_payload(email='wrong@gmail.com'), format='json')
+        old_token = self._extract_token()
+
+        # Wrong password rejected
+        bad = self.client.post(
+            self.fix_pending_url,
+            {
+                'current_email': 'wrong@gmail.com',
+                'new_email': 'right@gmail.com',
+                'password': 'WrongPassword!',
+            },
+            format='json',
+        )
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Correct password updates email and rotates code/link
+        ok = self.client.post(
+            self.fix_pending_url,
+            {
+                'current_email': 'wrong@gmail.com',
+                'new_email': 'right@gmail.com',
+                'password': 'StrongPassword!2026',
+            },
+            format='json',
+        )
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(ok.data['email'], 'right@gmail.com')
+
+        # Old token invalidated
+        self.assertEqual(
+            self.client.post(self.verify_url, {'token': old_token}, format='json').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        # New code activates corrected email
+        new_code = self._extract_code()
+        ver = self.client.post(
+            self.verify_url,
+            {'email': 'right@gmail.com', 'code': new_code},
+            format='json',
+        )
+        self.assertEqual(ver.status_code, status.HTTP_200_OK)
+        self.assertTrue(User.objects.filter(email='right@gmail.com', is_active=True).exists())
+
+    def test_authenticated_email_change_requires_verification_before_switch(self):
+        user = User.objects.create_user(
+            email='old@gmail.com',
+            password='StrongPassword!2026',
+            first_name='Radia',
+            last_name='Sultana',
+            role=UserRole.STUDENT,
+            is_active=True,
+            is_email_verified=True,
+        )
+        self.client.force_authenticate(user=user)
+
+        # Direct PATCH to email on /api/auth/me/ remains blocked
+        patch_resp = self.client.patch(self.me_url, {'email': 'new@gmail.com'}, format='json')
+        self.assertEqual(patch_resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Wrong password rejected
+        wrong_pw = self.client.post(
+            self.change_req_url,
+            {'new_email': 'new@gmail.com', 'password': 'Nope!'},
+            format='json',
+        )
+        self.assertEqual(wrong_pw.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Request change sends code to new email while old email stays active
+        req = self.client.post(
+            self.change_req_url,
+            {'new_email': 'new@gmail.com', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(req.status_code, status.HTTP_200_OK)
+        self.assertEqual(req.data['pending_email_change'], 'new@gmail.com')
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'old@gmail.com')
+
+        # Confirm via 6-digit code switches email cleanly
+        code = self._extract_code()
+        confirm = self.client.post(
+            self.verify_url,
+            {'email': 'new@gmail.com', 'code': code},
+            format='json',
+        )
+        self.assertEqual(confirm.status_code, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'new@gmail.com')
+        self.assertTrue(user.is_email_verified)

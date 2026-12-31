@@ -188,6 +188,11 @@ class User(AbstractUser):
         default=UserRole.STUDENT,
         db_index=True,
     )
+    is_email_verified = models.BooleanField(
+        default=True,
+        db_default=True,
+        db_index=True,
+    )
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name', 'last_name']
@@ -362,3 +367,39 @@ class Notification(models.Model):
 
     def __str__(self) -> str:
         return f'{self.recipient.email}: {self.title} ({"read" if self.is_read else "unread"})'
+
+
+class EmailVerificationPurpose(models.TextChoices):
+    REGISTER = 'REGISTER', 'Account Activation'
+    CHANGE_EMAIL = 'CHANGE_EMAIL', 'Email Change'
+
+
+class EmailVerificationToken(models.Model):
+    """Stores hashed 6-digit codes and one-click link tokens for email verification."""
+
+    MAX_ATTEMPTS = 5
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='email_verification_tokens',
+    )
+    purpose = models.CharField(
+        max_length=20,
+        choices=EmailVerificationPurpose.choices,
+        default=EmailVerificationPurpose.REGISTER,
+        db_index=True,
+    )
+    target_email = models.EmailField('email address to verify', db_index=True)
+    code_hash = models.CharField(max_length=64)
+    link_token_hash = models.CharField(max_length=64, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self) -> str:
+        return f'{self.user_id} {self.purpose} -> {self.target_email}'

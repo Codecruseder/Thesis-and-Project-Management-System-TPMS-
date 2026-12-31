@@ -1,0 +1,1708 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TPMS — 10-Slide Academic Defense Presentation</title>
+  <style>
+    :root {
+      --navy-950: #091834;
+      --navy-900: #102a56;
+      --navy-800: #163d7a;
+      --blue-600: #1756b3;
+      --blue-500: #2563eb;
+      --blue-100: #dbeafe;
+      --blue-50: #eff6ff;
+      --sky-400: #38bdf8;
+      --sky-300: #7dd3fc;
+      --emerald-600: #059669;
+      --emerald-100: #d1fae5;
+      --emerald-50: #ecfdf5;
+      --amber-600: #d97706;
+      --amber-100: #fef3c7;
+      --amber-50: #fffbeb;
+      --rose-600: #e11d48;
+      --rose-100: #ffe4e6;
+      --rose-50: #fff1f2;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --canvas: #eaf0fa;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      font-family: var(--font-sans);
+      background: #0d1526;
+      color: var(--slate-900);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* ── Top Toolbar ────────────────────────────────────────── */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 20px;
+      background: rgba(9, 24, 52, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .toolbar-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--blue-500), var(--sky-400));
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .toolbar-sub {
+      color: var(--slate-400);
+      font-weight: 400;
+      font-size: 12px;
+    }
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tb-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(125, 211, 252, 0.55); }
+    .tb-btn.active { background: var(--blue-600); border-color: var(--sky-400); color: #fff; }
+    .tb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--sky-300);
+      min-width: 82px;
+      text-align: center;
+    }
+
+    /* ── Deck Container ─────────────────────────────────────── */
+    .deck-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 18px 48px;
+      gap: 20px;
+    }
+    .slide-block {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    body.mode-deck .slide-block { display: none; }
+    body.mode-deck .slide-block.is-current { display: flex; }
+
+    .slide-stage {
+      width: 100%;
+      max-width: 1280px;
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: #f8fbff;
+    }
+
+    /* Fixed 1280×720 internal canvas scaled cleanly via transform in JS */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 40px 54px 36px;
+      background:
+        radial-gradient(620px circle at 90% 8%, rgba(56, 189, 248, 0.24), transparent 58%),
+        radial-gradient(540px circle at 8% 92%, rgba(37, 99, 235, 0.34), transparent 62%),
+        linear-gradient(135deg, #0b1f48 0%, #123674 48%, #1a58b8 100%);
+      color: #f8fafc;
+      transform-origin: top left;
+    }
+    .slide.alt-a {
+      background:
+        radial-gradient(580px circle at 12% 10%, rgba(125, 211, 252, 0.22), transparent 56%),
+        radial-gradient(620px circle at 92% 90%, rgba(29, 78, 216, 0.38), transparent 60%),
+        linear-gradient(122deg, #0a1b3d 0%, #143a7a 52%, #1d60c2 100%);
+    }
+    .slide.alt-b {
+      background:
+        radial-gradient(640px circle at 82% 88%, rgba(56, 189, 248, 0.24), transparent 58%),
+        radial-gradient(520px circle at 15% 15%, rgba(37, 99, 235, 0.30), transparent 60%),
+        linear-gradient(142deg, #091834 0%, #103269 50%, #1854b0 100%);
+    }
+    .slide.dark {
+      background:
+        radial-gradient(560px circle at 90% 10%, rgba(56, 189, 248, 0.26), transparent 58%),
+        radial-gradient(520px circle at 8% 92%, rgba(37, 99, 235, 0.32), transparent 60%),
+        linear-gradient(132deg, #08152f 0%, #102a56 54%, #1756b3 100%);
+      color: #f8fafc;
+    }
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .slide > * { position: relative; z-index: 1; }
+
+    /* Crisp luminous sky accent bar along the top edge */
+    .slide::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 50%, #1d4ed8 100%);
+      opacity: 0.9;
+    }
+
+    /* ── Slide Header & Footer ──────────────────────────────── */
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--sky-300);
+      margin-bottom: 6px;
+    }
+    .kicker-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--sky-400);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+    }
+
+    .slide-title {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .slide-subtitle {
+      margin-top: 6px;
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: #dbeafe;
+      max-width: 980px;
+    }
+
+    .slide-body {
+      flex: 1;
+      margin-top: 22px;
+      display: flex;
+      gap: 28px;
+      min-height: 0;
+    }
+    .slide-body.col { flex-direction: column; gap: 18px; }
+
+    .slide-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: rgba(226, 232, 240, 0.78);
+    }
+    .slide-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--sky-300);
+    }
+
+    /* ── Typography & Cards ─────────────────────────────────── */
+    .bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .bullets li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 16px;
+      line-height: 1.42;
+      color: #e2e8f0;
+    }
+    .bullets li strong { color: #ffffff; }
+    .bullets li .code-chip {
+      background: rgba(255, 255, 255, 0.14);
+      color: #e0f2fe;
+      border-color: rgba(125, 211, 252, 0.35);
+    }
+    .b-icon {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--sky-300);
+      border: 1px solid rgba(125, 211, 252, 0.38);
+    }
+    .b-icon.emerald { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border-color: rgba(110, 231, 183, 0.4); }
+    .b-icon.amber { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(253, 230, 138, 0.4); }
+    .b-icon.rose { background: rgba(244, 63, 94, 0.22); color: #fda4af; border-color: rgba(253, 164, 175, 0.4); }
+
+    .card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: var(--slate-900);
+      box-shadow: 0 16px 36px -14px rgba(5, 16, 40, 0.48);
+    }
+    .card.tint {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(186, 230, 253, 0.28);
+      color: #f1f5f9;
+      box-shadow: 0 12px 28px -12px rgba(5, 16, 40, 0.42);
+      backdrop-filter: blur(6px);
+    }
+    .card.tint .code-chip {
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+      border-color: rgba(125, 211, 252, 0.35);
+    }
+    .card.tint strong { color: #ffffff !important; }
+    .card.tint p, .card.tint span { color: #e0f2fe; }
+    .card.dark-glass {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.26);
+      color: #f1f5f9;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy-950);
+      margin-bottom: 6px;
+    }
+    .card.dark-glass .card-title { color: #ffffff; }
+    .card p { font-size: 13.5px; line-height: 1.45; color: var(--slate-600); }
+    .card.dark-glass p { color: #cbd5e1; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge.live { background: var(--emerald-50); color: var(--emerald-600); border: 1px solid #a7f3d0; }
+    .badge.placeholder { background: var(--amber-50); color: #b45309; border: 1px solid #fcd34d; }
+    .badge.info { background: var(--blue-50); color: var(--blue-600); border: 1px solid var(--blue-100); }
+    .badge.rose { background: var(--rose-50); color: var(--rose-600); border: 1px solid #fecdd3; }
+    .badge.dark { background: rgba(255, 255, 255, 0.14); color: var(--sky-300); border: 1px solid rgba(125, 211, 252, 0.3); }
+
+    .code-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--slate-100);
+      color: var(--navy-900);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--slate-200);
+    }
+
+    /* ── Visual Frame (Real Screenshots & UI Mockups) ───────── */
+    .visual-frame {
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(186, 230, 253, 0.42);
+      background: #ffffff;
+      box-shadow: 0 22px 46px -14px rgba(3, 12, 32, 0.56);
+      min-height: 0;
+    }
+    .slide.dark .visual-frame {
+      border-color: rgba(125, 211, 252, 0.36);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
+    }
+    .vf-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 12px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--slate-200);
+      font-size: 11px;
+      color: var(--slate-600);
+    }
+    .vf-dots { display: flex; gap: 5px; align-items: center; }
+    .vf-dots i { width: 8px; height: 8px; border-radius: 99px; display: block; }
+    .vf-url {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 5px;
+      padding: 2px 8px;
+      color: var(--slate-700);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vf-content {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    .vf-content img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .vf-content img.contain { object-fit: contain; padding: 6px; background: #fff; }
+    .vf-caption {
+      padding: 7px 12px;
+      background: #f8fafc;
+      border-top: 1px solid var(--slate-200);
+      font-size: 11px;
+      color: var(--slate-600);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vf-caption strong { color: var(--navy-900); }
+
+    /* Mockup interior styling */
+    .mockup-body {
+      width: 100%;
+      height: 100%;
+      padding: 14px 16px;
+      background: linear-gradient(180deg, #eff5fc 0%, #e7eef9 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--slate-800);
+      position: relative;
+    }
+    .mockup-watermark {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: rgba(180, 83, 9, 0.72);
+      background: rgba(254, 243, 199, 0.92);
+      border: 1px dashed #d97706;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .m-card {
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .m-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .m-bar {
+      height: 7px;
+      border-radius: 99px;
+      background: var(--slate-200);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .m-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--blue-600); }
+    .m-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+    .m-pill.blue { background: #dbeafe; color: #1e40af; }
+    .m-pill.green { background: #d1fae5; color: #065f46; }
+    .m-pill.amber { background: #fef3c7; color: #92400e; }
+    .m-pill.slate { background: #e2e8f0; color: #334155; }
+    .m-pill.rose { background: #ffe4e6; color: #9f1239; }
+
+    /* ── Speaker Notes Card (Under each slide) ──────────────── */
+    .speaker-notes {
+      width: 100%;
+      max-width: 1280px;
+      background: #132038;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      padding: 14px 20px;
+      color: #dbeafe;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: -6px;
+    }
+    body.notes-hidden .speaker-notes { display: none; }
+    body.mode-deck .slide-stage { border-radius: 14px 14px 0 0; }
+    body.mode-deck.notes-hidden .slide-stage { border-radius: 14px; }
+    body.mode-handout .slide-stage { border-radius: 14px 14px 0 0; }
+    body.mode-handout.notes-hidden .slide-stage { border-radius: 14px; }
+
+    .sn-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sky-300);
+      margin-bottom: 6px;
+    }
+    .sn-list {
+      margin-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .sn-list li { color: #e2e8f0; }
+
+    /* ── Progress Bar ───────────────────────────────────────── */
+    .deck-progress {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blue-500), var(--sky-400));
+      z-index: 60;
+      transition: width 0.22s ease;
+    }
+    body.mode-handout .deck-progress { display: none; }
+
+    /* ── Checklist Table ────────────────────────────────────── */
+    .check-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+    }
+    .check-table th {
+      text-align: left;
+      padding: 9px 11px;
+      background: var(--navy-900);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .check-table td {
+      padding: 8px 11px;
+      border-top: 1px solid var(--slate-200);
+      vertical-align: top;
+      color: var(--slate-700);
+      line-height: 1.38;
+    }
+    .check-table tr:nth-child(even) td { background: #f8fbff; }
+
+    /* ── Layout Helpers ─────────────────────────────────────── */
+    .col-left-42 { flex: 0 0 42%; display: flex; flex-direction: column; justify-content: center; gap: 18px; min-width: 0; }
+    .col-right-58 { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .col-left-48 { flex: 0 0 47%; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-width: 0; }
+    .col-right-52 { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+    /* ── Print Styles ───────────────────────────────────────── */
+    @page { size: 1280px 720px; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .toolbar, .deck-progress, .speaker-notes { display: none !important; }
+      .deck-shell { padding: 0; gap: 0; display: block; }
+      body.mode-deck .slide-block { display: block !important; }
+      .slide-block { page-break-after: always; max-width: none; }
+      .slide-block:last-child { page-break-after: auto; }
+      .slide-stage { border-radius: 0 !important; box-shadow: none !important; max-width: none; height: 720px !important; }
+      .slide { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="mode-deck">
+
+  <header class="toolbar">
+    <div class="toolbar-brand">
+      <div class="toolbar-logo">T</div>
+      <div>
+        <div>TPMS Defense Deck</div>
+        <div class="toolbar-sub">10 Slides + Screenshot Checklist · Live App Verified</div>
+      </div>
+    </div>
+    <div class="toolbar-controls">
+      <button class="tb-btn" id="btnPrev" title="Previous slide (←)">← Prev</button>
+      <span class="slide-counter" id="slideCounter">01 / 10</span>
+      <button class="tb-btn" id="btnNext" title="Next slide (→)">Next →</button>
+      <button class="tb-btn active" id="btnModeDeck">Slide View</button>
+      <button class="tb-btn" id="btnModeHandout">All Slides + Notes</button>
+      <button class="tb-btn active" id="btnNotes">Notes (S)</button>
+      <button class="tb-btn" id="btnPrint">Print PDF</button>
+      <a class="tb-btn" id="btnExportPptx" href="TPMS_Defense_Deck.pptx" download="TPMS_Defense_Deck.pptx" style="text-decoration:none; background:linear-gradient(135deg,#059669,#10b981); border-color:#6ee7b7; color:#fff;">↓ Export PPTX</a>
+    </div>
+  </header>
+
+  <main class="deck-shell" id="deckShell">
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 1 — TITLE SLIDE
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block is-current" data-label="01 / 10">
+      <div class="slide-stage">
+        <section class="slide dark">
+          <div style="flex:1; display:flex; align-items:center; gap:44px; min-height:0;">
+            <div style="flex:0 0 49%; display:flex; flex-direction:column; gap:20px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="badge dark">Academic Defense Presentation</span>
+                <span class="badge dark" style="color:#a7f3d0; border-color:rgba(167,243,208,0.35);">Full-Stack Platform</span>
+              </div>
+              <div>
+                <h1 style="font-size:66px; font-weight:900; letter-spacing:-0.04em; line-height:1.0; color:#fff;">TPMS</h1>
+                <div style="font-size:24px; font-weight:700; color:#7dd3fc; margin-top:8px; letter-spacing:-0.01em;">
+                  Thesis and Project Management System
+                </div>
+              </div>
+              <p style="font-size:19px; line-height:1.45; color:#dbeafe; max-width:520px;">
+                One workspace for teams, supervisors, milestones, and defenses.
+              </p>
+              <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.18); font-size:13.5px; color:#e2e8f0;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px 18px;">
+                  <div>
+                    <span style="color:#7dd3fc; font-weight:700; display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:2px;">Presenter 1</span>
+                    <strong style="color:#fff;">MD Sazzad Hossain Khan Riyal</strong>
+                    <div style="font-size:12px; color:#cbd5e1; font-family:var(--font-mono); margin-top:1px;">ID: 41240102058</div>
+                  </div>
+                  <div>
+                    <span style="color:#7dd3fc; font-weight:700; display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:2px;">Presenter 2</span>
+                    <strong style="color:#fff;">Radia Sultana</strong>
+                    <div style="font-size:12px; color:#cbd5e1; font-family:var(--font-mono); margin-top:1px;">ID: 41240102007</div>
+                  </div>
+                </div>
+                <div style="display:inline-flex; align-items:center; gap:8px;">
+                  <span style="color:#7dd3fc; font-weight:700; font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em;">Department:</span>
+                  <span style="font-weight:700; color:#fff; background:rgba(56,189,248,0.16); border:1px solid rgba(125,211,252,0.35); padding:2px 10px; border-radius:999px; font-size:12px;">CSE Department</span>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:10px;">
+              <div class="visual-frame" style="height:390px;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">http://localhost:5173/</div>
+                  <span class="badge live">Live Capture</span>
+                </div>
+                <div class="vf-content">
+                  <img src="assets/live_home.png" alt="Live TPMS landing page screenshot showing hero section and faculty leaderboard" />
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Live Home View</strong> — Faculty Leaderboard &amp; student onboarding</span>
+                  <span class="code-chip">/</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; justify-content:space-between; font-size:11.5px; color:#cbd5e1;">
+                <span>React 19 + TypeScript + Vite</span>
+                <span>•</span>
+                <span>Django 6.1 + DRF</span>
+                <span>•</span>
+                <span>PostgreSQL (Supabase)</span>
+              </div>
+            </div>
+          </div>
+          <div class="slide-footer">
+            <span>TPMS · Thesis and Project Management System</span>
+            <span class="slide-num">01 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 1</div>
+        <ul class="sn-list">
+          <li>Greet the panel and introduce TPMS in one sentence: a unified web platform built to replace scattered spreadsheets, emails, and chat threads during university thesis and capstone projects.</li>
+          <li>Point briefly to the live home page screenshot on the right — it is running locally against our real backend API and PostgreSQL database.</li>
+          <li>Set expectations: we will cover the problem, our 3-actor solution, core workflows, architecture, real verified results, and honest limitations.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 2 — THE PROBLEM
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="02 / 10">
+      <div class="slide-stage">
+        <section class="slide alt-a">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Context &amp; Motivation</div>
+          <h2 class="slide-title">Why Spreadsheets, Chats &amp; Scattered Docs Break Down</h2>
+          <p class="slide-subtitle">Most departments still run an entire semester-long thesis lifecycle across disconnected tools.</p>
+
+          <div class="slide-body col" style="justify-content:space-between;">
+            <div class="grid-3" style="margin-top:4px;">
+              <div class="card" style="border-top:4px solid var(--rose-600);">
+                <div style="font-size:26px; margin-bottom:8px;">📄</div>
+                <div class="card-title">Lost Versions &amp; File Chaos</div>
+                <p>Teams pass around <span class="code-chip">final_v2_REAL.docx</span> over chat and email. Nobody knows which draft the supervisor actually reviewed.</p>
+              </div>
+              <div class="card" style="border-top:4px solid var(--amber-600);">
+                <div style="font-size:26px; margin-bottom:8px;">🧩</div>
+                <div class="card-title">Unclear Supervisor Quotas</div>
+                <p>Students email faculty blindly while coordinators track open supervision slots by hand — causing double-bookings and uneven loads.</p>
+              </div>
+              <div class="card" style="border-top:4px solid var(--blue-600);">
+                <div style="font-size:26px; margin-bottom:8px;">⏱️</div>
+                <div class="card-title">Missed Feedback &amp; Audit Gaps</div>
+                <p>Review comments sit buried in message threads, defense schedules move via spreadsheets, and final grading sheets lack transparency.</p>
+              </div>
+            </div>
+
+            <!-- Visual workflow breakdown strip -->
+            <div class="card tint" style="padding:18px 22px;">
+              <div style="font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:#fda4af; margin-bottom:12px;">
+                Typical Ad-Hoc Semester Workflow (Before TPMS)
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div style="flex:1; background:#fff; border:1px dashed #fda4af; border-radius:9px; padding:11px 12px; text-align:center;">
+                  <div style="font-size:12.5px; font-weight:700; color:#881337;">Google Sheets</div>
+                  <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Team lists &amp; quotas</div>
+                </div>
+                <span style="color:#e11d48; font-weight:800;">→</span>
+                <div style="flex:1; background:#fff; border:1px dashed #fcd34d; border-radius:9px; padding:11px 12px; text-align:center;">
+                  <div style="font-size:12.5px; font-weight:700; color:#92400e;">WhatsApp / Chat</div>
+                  <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Supervisor pitches</div>
+                </div>
+                <span style="color:#d97706; font-weight:800;">→</span>
+                <div style="flex:1; background:#fff; border:1px dashed #93c5fd; border-radius:9px; padding:11px 12px; text-align:center;">
+                  <div style="font-size:12.5px; font-weight:700; color:#1e40af;">Email Attachments</div>
+                  <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Drafts &amp; revisions</div>
+                </div>
+                <span style="color:#2563eb; font-weight:800;">→</span>
+                <div style="flex:1; background:#fff; border:1px dashed #cbd5e1; border-radius:9px; padding:11px 12px; text-align:center;">
+                  <div style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Paper / Separate Sheets</div>
+                  <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Defense rubric scores</div>
+                </div>
+              </div>
+            </div>
+
+            <ul class="bullets" style="display:grid; grid-template-columns:1fr 1fr; gap:10px 26px;">
+              <li><span class="b-icon rose">!</span><span><strong>No single source of truth:</strong> Coordinators chase updates across 4+ tools every week.</span></li>
+              <li><span class="b-icon amber">!</span><span><strong>No enforced rules:</strong> Team size limits, quotas, and deadlines rely on manual checking.</span></li>
+            </ul>
+          </div>
+
+          <div class="slide-footer">
+            <span>The Problem · Fragmented academic coordination</span>
+            <span class="slide-num">02 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 2</div>
+        <ul class="sn-list">
+          <li>Start with a relatable moment: almost every student team has sent a file named "final_v2_REAL_updated.docx" and wondered which version their supervisor read.</li>
+          <li>Point out that the issue is not effort — it is fragmentation. When quotas live in a spreadsheet, drafts live in email, and feedback lives in chat, things inevitably slip through.</li>
+          <li>Bridge to Slide 3: TPMS replaces all four disconnected channels with one structured, rule-enforced workflow.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 3 — THE SOLUTION (3-ACTOR OVERVIEW)
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="03 / 10">
+      <div class="slide-stage">
+        <section class="slide alt-b">
+          <div class="slide-kicker"><span class="kicker-dot"></span>The Solution</div>
+          <h2 class="slide-title">One Platform From Team Formation to Final Grade</h2>
+          <p class="slide-subtitle">
+            <strong>TPMS</strong> is a full-stack academic workspace that guides student teams, supervisors, and evaluators through a single enforced 12-state project lifecycle.
+          </p>
+
+          <div class="slide-body col" style="gap:16px;">
+            <div class="grid-3">
+              <div class="card" style="border-left:4px solid var(--blue-600); padding:15px 17px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <span class="card-title" style="margin:0;">1. Students</span>
+                  <span class="badge info">STUDENT</span>
+                </div>
+                <p>Browse research opportunities, form compliant teams, request supervisors, upload immutable milestone drafts, and view defense schedules &amp; published grades.</p>
+              </div>
+              <div class="card" style="border-left:4px solid var(--emerald-600); padding:15px 17px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <span class="card-title" style="margin:0;">2. Supervisors</span>
+                  <span class="badge live">FACULTY</span>
+                </div>
+                <p>Publish research topics, review supervision requests against live quotas, leave threaded feedback on milestone versions, and evaluate assigned projects.</p>
+              </div>
+              <div class="card" style="border-left:4px solid var(--navy-900); padding:15px 17px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <span class="card-title" style="margin:0;">3. Admins &amp; Evaluators</span>
+                  <span class="badge" style="background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe;">3 Roles</span>
+                </div>
+                <p><strong>Coordinators</strong> confirm assignments &amp; templates; <strong>Defense Panelists</strong> score rubric criteria; <strong>Admins</strong> manage accounts &amp; department policies.</p>
+              </div>
+            </div>
+
+            <div class="visual-frame" style="flex:1;">
+              <div class="vf-chrome">
+                <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                <div class="vf-url">paper/figures/fig2_lifecycle.png · backend/apps/projects/models.py</div>
+                <span class="badge live">Verified Diagram</span>
+              </div>
+              <div class="vf-content">
+                <img class="contain" src="assets/fig2_lifecycle.png" alt="TPMS 12-state enforced project lifecycle state machine" />
+              </div>
+              <div class="vf-caption">
+                <span><strong>Enforced 12-State Project Lifecycle</strong> — Every transition is validated by the backend (revision, hold, withdrawal &amp; completion paths).</span>
+                <span class="code-chip">Project.Status</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>The Solution · 5 RBAC roles grouped into 3 clear actor workspaces</span>
+            <span class="slide-num">03 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 3</div>
+        <ul class="sn-list">
+          <li>Keep it simple: five technical RBAC roles exist under the hood (Student, Faculty, Coordinator, Defense Panel, Admin), organized into three easy-to-follow stakeholder groups.</li>
+          <li>Walk through the lifecycle diagram left to right: a project starts at Topic Proposed, locks a supervisor quota, moves through immutable milestones, and finishes with multi-panel defense scoring.</li>
+          <li>Emphasize that transitions are enforced server-side in Django — users cannot accidentally skip approval steps or submit to a closed project.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 4 — TEAM FORMATION & SUPERVISOR MATCHING
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="04 / 10">
+      <div class="slide-stage">
+        <section class="slide">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Core Workflow 1 of 4</div>
+          <h2 class="slide-title">Team Formation &amp; Supervisor Matching</h2>
+          <p class="slide-subtitle">Policy-checked student groups paired with live faculty supervision quotas and two-step approval.</p>
+
+          <div class="slide-body">
+            <div class="col-left-42">
+              <ul class="bullets">
+                <li><span class="b-icon">1</span><span><strong>Policy-aware teams:</strong> Department rules control min/max size (default 2–4) across <span class="code-chip">DRAFT → FORMED</span>.</span></li>
+                <li><span class="b-icon">2</span><span><strong>Invites &amp; join requests:</strong> Students invite peers or request to join open teams, with leadership transfer built in.</span></li>
+                <li><span class="b-icon emerald">3</span><span><strong>Research discovery:</strong> Faculty post open thesis/capstone topics; teams apply directly from the catalog.</span></li>
+                <li><span class="b-icon emerald">4</span><span><strong>Two-step matching:</strong> Faculty accepts first, then the Coordinator confirms — consuming a live quota slot atomically.</span></li>
+              </ul>
+            <div class="card tint" style="padding:12px 15px; font-size:12.5px; color:#e0f2fe;">
+                <strong style="color:#7dd3fc;">Actual Routes:</strong>
+                <span class="code-chip">/team</span> · <span class="code-chip">/faculty</span> · <span class="code-chip">/opportunities</span> · <span class="code-chip">/dashboard/coordinator</span>
+              </div>
+            </div>
+
+            <div class="col-right-58">
+              <div class="visual-frame" style="height:100%;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">http://localhost:5173/team  ·  /faculty</div>
+                  <span class="badge placeholder">UI Mockup · Replace</span>
+                </div>
+                <div class="vf-content">
+                  <div class="mockup-body">
+                    <div class="m-card" style="background:linear-gradient(120deg,#102a56,#1756b3); color:#fff; border:none;">
+                      <div class="m-row">
+                        <div>
+                          <div style="font-size:10px; opacity:0.8; text-transform:uppercase; letter-spacing:0.06em;">My Team Workspace · CSE</div>
+                          <div style="font-size:15px; font-weight:800; margin-top:2px;">Team Alpha — Formed (3 / 4 Members)</div>
+                        </div>
+                        <span class="m-pill green">FORMED</span>
+                      </div>
+                      <div style="display:flex; gap:8px; margin-top:9px; font-size:10.5px;">
+                        <span style="background:rgba(255,255,255,0.16); padding:3px 9px; border-radius:99px;">Student A (Leader)</span>
+                        <span style="background:rgba(255,255,255,0.16); padding:3px 9px; border-radius:99px;">Student B</span>
+                        <span style="background:rgba(255,255,255,0.16); padding:3px 9px; border-radius:99px;">Student C</span>
+                      </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1;">
+                      <div class="m-card" style="display:flex; flex-direction:column; gap:7px;">
+                        <div style="font-weight:700; color:#102a56; font-size:12px;">Supervisor Quota Preview</div>
+                        <div style="border-top:1px solid #e2e8f0; padding-top:7px;">
+                          <div class="m-row"><span style="font-weight:600;">Dr. A. Mercer (CSE)</span><span class="m-pill green">2 left</span></div>
+                          <div class="m-bar"><span style="width:60%; background:#059669;"></span></div>
+                          <div style="font-size:10px; color:#64748b; margin-top:2px;">3 / 5 slots assigned this term</div>
+                        </div>
+                        <div style="border-top:1px solid #e2e8f0; padding-top:7px;">
+                          <div class="m-row"><span style="font-weight:600;">Dr. E. Vance (DS)</span><span class="m-pill amber">1 left</span></div>
+                          <div class="m-bar"><span style="width:80%; background:#d97706;"></span></div>
+                          <div style="font-size:10px; color:#64748b; margin-top:2px;">4 / 5 slots assigned this term</div>
+                        </div>
+                        <div style="border-top:1px solid #e2e8f0; padding-top:7px;">
+                          <div class="m-row"><span style="font-weight:600;">Dr. T. Karim (CSE)</span><span class="m-pill rose">Full</span></div>
+                          <div class="m-bar"><span style="width:100%; background:#e11d48;"></span></div>
+                          <div style="font-size:10px; color:#64748b; margin-top:2px;">5 / 5 slots assigned this term</div>
+                        </div>
+                      </div>
+                      <div class="m-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                          <div style="font-weight:700; color:#102a56; font-size:12px; margin-bottom:7px;">2-Step Request Pipeline</div>
+                          <div style="display:flex; flex-direction:column; gap:7px;">
+                            <div style="padding:7px 9px; border-radius:6px; background:#eff6ff; border-left:3px solid #1756b3;">
+                              <div style="font-weight:700; font-size:10.5px;">1. Team Sends Pitch</div>
+                              <div style="font-size:10px; color:#475569;">Status: PENDING_FACULTY</div>
+                            </div>
+                            <div style="padding:7px 9px; border-radius:6px; background:#ecfdf5; border-left:3px solid #059669;">
+                              <div style="font-weight:700; font-size:10.5px;">2. Faculty Accepts</div>
+                              <div style="font-size:10px; color:#475569;">Status: FACULTY_ACCEPTED</div>
+                            </div>
+                            <div style="padding:7px 9px; border-radius:6px; background:#f1f5f9; border-left:3px solid #102a56;">
+                              <div style="font-weight:700; font-size:10.5px;">3. Coordinator Confirms</div>
+                              <div style="font-size:10px; color:#475569;">Quota locked · Project active</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div style="font-size:10px; color:#64748b;">Sample layout reflecting <code>MyTeamPage</code> &amp; <code>QuotaProgressBar</code>.</div>
+                      </div>
+                    </div>
+                    <div class="mockup-watermark">[SCREENSHOT: Team Formation &amp; Supervisor Matching]</div>
+                  </div>
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Replace with:</strong> real capture of <span class="code-chip">/team</span> or <span class="code-chip">/faculty</span> (logged in as Student)</span>
+                  <span class="code-chip">team_matching.png</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Team Formation &amp; Supervisor Matching · Two-step quota-safe assignment</span>
+            <span class="slide-num">04 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 4</div>
+        <ul class="sn-list">
+          <li>Explain that department admins configure team size limits (default 2–4 members), so only valid formed teams can request a supervisor.</li>
+          <li>Highlight the two-step approval: faculty acceptance expresses interest, and coordinator confirmation officially locks the supervision quota slot so a professor is never over-assigned.</li>
+          <li>Note for your live deck prep: swap this illustrative UI mockup with a real screenshot from `/team` and `/faculty` while signed in as a student with a formed team.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 5 — MILESTONE & VERSION TRACKING
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="05 / 10">
+      <div class="slide-stage">
+        <section class="slide alt-a">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Core Workflow 2 of 4</div>
+          <h2 class="slide-title">Milestone &amp; Version Tracking</h2>
+          <p class="slide-subtitle">Structured term milestones with immutable uploads — no more guessing between “final_v2_real.docx” copies.</p>
+
+          <div class="slide-body">
+            <div class="col-left-42">
+              <ul class="bullets">
+                <li><span class="b-icon">1</span><span><strong>Configurable templates:</strong> Departments define ordered <span class="code-chip">PROPOSAL</span>, <span class="code-chip">INTERIM</span>, and <span class="code-chip">FINAL</span> stages with due dates and weights.</span></li>
+                <li><span class="b-icon emerald">2</span><span><strong>Immutable version history:</strong> Each upload creates a permanent <span class="code-chip">v1, v2, v3…</span> snapshot with author, size, and change notes.</span></li>
+                <li><span class="b-icon">3</span><span><strong>File guardrails:</strong> Supports <span class="code-chip">.pdf .doc .docx .ppt .pptx .zip</span> up to <strong>20 MB</strong> per upload.</span></li>
+                <li><span class="b-icon amber">4</span><span><strong>Threaded feedback:</strong> Supervisors post Comments, Request Revisions, or Approve — with nested student replies.</span></li>
+              </ul>
+              <div class="card tint" style="padding:12px 15px; font-size:12.5px; color:#e0f2fe;">
+                <strong style="color:#7dd3fc;">DB Guarantee:</strong>
+                <span class="code-chip">unique_milestone_version_number</span> prevents overwriting past submissions.
+              </div>
+            </div>
+
+            <div class="col-right-58">
+              <div class="visual-frame" style="height:100%;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">http://localhost:5173/projects/:id/submissions</div>
+                  <span class="badge placeholder">UI Mockup · Replace</span>
+                </div>
+                <div class="vf-content">
+                  <div class="mockup-body">
+                    <div class="m-card m-row" style="padding:9px 12px;">
+                      <div>
+                        <span class="m-pill blue">PROPOSAL · 20%</span>
+                        <span style="font-weight:800; color:#102a56; margin-left:6px; font-size:13px;">Project Proposal &amp; Literature Survey</span>
+                      </div>
+                      <span class="m-pill green">APPROVED</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1.08fr 0.92fr; gap:10px; flex:1;">
+                      <div class="m-card" style="display:flex; flex-direction:column; gap:7px;">
+                        <div style="font-weight:700; color:#102a56; font-size:12px;">Immutable Document Versions</div>
+                        <div style="border:1px solid #bfdbfe; background:#eff6ff; border-radius:7px; padding:8px 10px;">
+                          <div class="m-row"><strong style="color:#1e3a8a;">v3 · proposal_revised.pdf</strong><span class="m-pill green">Latest</span></div>
+                          <div style="font-size:10px; color:#475569; margin-top:3px;">4.2 MB · Uploaded by Student A · “Addressed methodology scope.”</div>
+                        </div>
+                        <div style="border:1px solid #e2e8f0; border-radius:7px; padding:8px 10px;">
+                          <div class="m-row"><strong>v2 · proposal_draft2.pdf</strong><span class="m-pill amber">Rev. Requested</span></div>
+                          <div style="font-size:10px; color:#64748b; margin-top:3px;">3.8 MB · Uploaded by Student B · “Added baseline citations.”</div>
+                        </div>
+                        <div style="border:1px solid #e2e8f0; border-radius:7px; padding:8px 10px; opacity:0.85;">
+                          <div class="m-row"><strong>v1 · initial_proposal.docx</strong><span class="m-pill slate">Archived</span></div>
+                          <div style="font-size:10px; color:#64748b; margin-top:3px;">1.9 MB · Uploaded by Student A · “Initial outline.”</div>
+                        </div>
+                      </div>
+                      <div class="m-card" style="display:flex; flex-direction:column; gap:7px;">
+                        <div style="font-weight:700; color:#102a56; font-size:12px;">Review &amp; Reply Thread</div>
+                        <div style="background:#fffbeb; border-left:3px solid #d97706; padding:7px 9px; border-radius:5px;">
+                          <div class="m-row"><strong style="font-size:10.5px;">Supervisor</strong><span class="m-pill amber">Request Revision</span></div>
+                          <div style="font-size:10px; color:#475569; margin-top:2px;">“Clarify dataset split on Section 3 before approval.”</div>
+                        </div>
+                        <div style="background:#f8fafc; border-left:3px solid #64748b; padding:6px 9px 6px 13px; border-radius:5px; margin-left:10px;">
+                          <div class="m-row"><strong style="font-size:10.5px;">Student A</strong><span class="m-pill slate">Reply</span></div>
+                          <div style="font-size:10px; color:#475569; margin-top:2px;">“Updated in v3 with 80/20 stratified split table.”</div>
+                        </div>
+                        <div style="background:#ecfdf5; border-left:3px solid #059669; padding:7px 9px; border-radius:5px;">
+                          <div class="m-row"><strong style="font-size:10.5px;">Supervisor</strong><span class="m-pill green">Approve</span></div>
+                          <div style="font-size:10px; color:#475569; margin-top:2px;">“Clean revision — cleared for interim phase.”</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mockup-watermark">[SCREENSHOT: Milestone Version History]</div>
+                  </div>
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Replace with:</strong> real capture of <span class="code-chip">/submissions</span> or <span class="code-chip">/projects/:id/submissions</span></span>
+                  <span class="code-chip">milestone_versions.png</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Milestone &amp; Version Tracking · Complete chronological audit trail</span>
+            <span class="slide-num">05 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 5</div>
+        <ul class="sn-list">
+          <li>Emphasize immutability: once a team uploads v1, it stays archived permanently — uploading a fix creates v2 with change notes rather than overwriting the original file.</li>
+          <li>Show how feedback lives directly beside the version it belongs to, with structured actions (Comment, Request Revision, Approve) plus nested replies so nothing gets lost in email.</li>
+          <li>Mention that coordinators set templates once per term and every newly supervised project receives those milestones automatically.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 6 — DEFENSE SCHEDULING & RUBRIC GRADING
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="06 / 10">
+      <div class="slide-stage">
+        <section class="slide">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Core Workflow 3 of 4</div>
+          <h2 class="slide-title">Defense Scheduling &amp; Rubric Grading</h2>
+          <p class="slide-subtitle">Coordinate defense panels, score weighted team and individual criteria, and publish transparent final grades.</p>
+
+          <div class="slide-body">
+            <div class="col-left-42">
+              <ul class="bullets">
+                <li><span class="b-icon">1</span><span><strong>Central defense schedule:</strong> Date, time, room or meeting link, and assigned panel roles (<span class="code-chip">CHAIR</span>, <span class="code-chip">MEMBER</span>, <span class="code-chip">EXTERNAL</span>).</span></li>
+                <li><span class="b-icon emerald">2</span><span><strong>Dual-scope rubrics:</strong> Weighted criteria support both shared <strong>TEAM</strong> scores and per-student <strong>INDIVIDUAL</strong> scores.</span></li>
+                <li><span class="b-icon">3</span><span><strong>Clean grade blending:</strong> Final defense carries a configurable weight (default <strong>40%</strong>) alongside milestone evaluations.</span></li>
+                <li><span class="b-icon amber">4</span><span><strong>Fairness constraints:</strong> One evaluation per evaluator per session prevents duplicate scoring; finalization locks and publishes grades.</span></li>
+              </ul>
+              <div class="card tint" style="padding:12px 15px; font-size:12.5px; color:#e0f2fe;">
+                <strong style="color:#7dd3fc;">Actual Routes:</strong>
+                <span class="code-chip">/defense-schedule</span> · <span class="code-chip">/admin/defenses</span> · <span class="code-chip">/defenses/:id/evaluate</span>
+              </div>
+            </div>
+
+            <div class="col-right-58">
+              <div class="visual-frame" style="height:100%;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">http://localhost:5173/defenses/:id/evaluate</div>
+                  <span class="badge placeholder">UI Mockup · Replace</span>
+                </div>
+                <div class="vf-content">
+                  <div class="mockup-body">
+                    <div class="m-card m-row" style="background:linear-gradient(120deg,#0f264f,#1756b3); color:#fff; border:none;">
+                      <div>
+                        <div style="font-size:10px; opacity:0.8; text-transform:uppercase; letter-spacing:0.06em;">Final Defense Evaluation Chamber</div>
+                        <div style="font-size:14px; font-weight:800; margin-top:2px;">Room 402 / Online Link · Defense Weight: 40%</div>
+                      </div>
+                      <span class="m-pill amber">IN EVALUATION</span>
+                    </div>
+                    <div class="m-card" style="padding:9px 12px;">
+                      <div style="font-size:11px; font-weight:700; color:#102a56; margin-bottom:5px;">Assigned Panel</div>
+                      <div style="display:flex; gap:8px;">
+                        <span class="m-pill blue">CHAIR · Panelist 1</span>
+                        <span class="m-pill slate">MEMBER · Supervisor</span>
+                        <span class="m-pill slate">EXTERNAL · Reviewer 2</span>
+                      </div>
+                    </div>
+                    <div class="m-card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:10px 12px;">
+                      <div>
+                        <div class="m-row" style="margin-bottom:6px;">
+                          <strong style="color:#102a56; font-size:12px;">Structured Rubric Criteria</strong>
+                          <span style="font-size:10px; color:#64748b;">TEAM + INDIVIDUAL Scopes</span>
+                        </div>
+                        <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
+                          <thead>
+                            <tr style="background:#f1f5f9; text-align:left; color:#475569;">
+                              <th style="padding:5px 7px;">Criterion</th>
+                              <th style="padding:5px 7px;">Scope</th>
+                              <th style="padding:5px 7px;">Weight</th>
+                              <th style="padding:5px 7px; text-align:right;">Score</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr style="border-top:1px solid #e2e8f0;">
+                              <td style="padding:6px 7px; font-weight:600;">Problem &amp; Methodology</td>
+                              <td style="padding:6px 7px;"><span class="m-pill blue">TEAM</span></td>
+                              <td style="padding:6px 7px;">35%</td>
+                              <td style="padding:6px 7px; text-align:right; font-family:monospace;">[ __ / 10 ]</td>
+                            </tr>
+                            <tr style="border-top:1px solid #e2e8f0;">
+                              <td style="padding:6px 7px; font-weight:600;">Implementation &amp; Demo</td>
+                              <td style="padding:6px 7px;"><span class="m-pill blue">TEAM</span></td>
+                              <td style="padding:6px 7px;">35%</td>
+                              <td style="padding:6px 7px; text-align:right; font-family:monospace;">[ __ / 10 ]</td>
+                            </tr>
+                            <tr style="border-top:1px solid #e2e8f0;">
+                              <td style="padding:6px 7px; font-weight:600;">Individual Q&amp;A Mastery</td>
+                              <td style="padding:6px 7px;"><span class="m-pill green">INDIVIDUAL</span></td>
+                              <td style="padding:6px 7px;">30%</td>
+                              <td style="padding:6px 7px; text-align:right; font-family:monospace;">Per Student</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="m-row" style="padding-top:8px; border-top:1px solid #e2e8f0;">
+                        <span style="font-size:10px; color:#64748b;">Finalizing transitions project to <strong>COMPLETED</strong> and publishes breakdowns.</span>
+                        <span style="background:#059669; color:#fff; font-weight:700; font-size:10px; padding:4px 10px; border-radius:6px;">Submit Evaluation</span>
+                      </div>
+                    </div>
+                    <div class="mockup-watermark">[SCREENSHOT: Rubric Grading &amp; Defense Schedule]</div>
+                  </div>
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Replace with:</strong> real capture of <span class="code-chip">/defenses/:id/evaluate</span> or <span class="code-chip">/coordinator/defenses</span></span>
+                  <span class="code-chip">rubric_defense.png</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Defense Scheduling &amp; Rubric Grading · Transparent multi-panel scoring</span>
+            <span class="slide-num">06 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 6</div>
+        <ul class="sn-list">
+          <li>Point out the biggest academic win here: TPMS handles both team-level rubric scores (like system quality) and individual scores (like each student's defense Q&amp;A).</li>
+          <li>Multiple panel roles — Chair, Member, and External — submit scores independently, and the database prevents duplicate submissions by the same evaluator.</li>
+          <li>Once finalized, the project automatically moves to COMPLETED and students can view their transparent grade breakdown right in the portal.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 7 — NOTIFICATIONS & VISIBILITY
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="07 / 10">
+      <div class="slide-stage">
+        <section class="slide alt-b">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Core Workflow 4 of 4</div>
+          <h2 class="slide-title">Notifications, Dashboards &amp; Email Infrastructure</h2>
+          <p class="slide-subtitle">Role-tailored portals keep every team, supervisor, and coordinator aligned without chasing status updates.</p>
+
+          <div class="slide-body">
+            <div class="col-left-42">
+              <ul class="bullets">
+                <li><span class="b-icon emerald">1</span><span><strong>In-app notification feed:</strong> <strong>28 event types</strong> (+ system) cover invites, supervision approvals, submissions, revisions, defenses &amp; grades.</span></li>
+                <li><span class="b-icon">2</span><span><strong>Role-specific dashboards:</strong> Dedicated views for Student, Faculty, Coordinator, Defense Panel &amp; Admin with calendar &amp; progress stepper.</span></li>
+                <li><span class="b-icon">3</span><span><strong>Email backend ready:</strong> Supports <strong>Brevo HTTPS API</strong> (for Render free tier), <strong>SMTP</strong> (e.g., Gmail SMTP), or console fallback.</span></li>
+                <li><span class="b-icon amber">4</span><span><strong>Honest current scope:</strong> Email dispatch is <strong>live for password resets</strong> today; event/deadline email reminders are a planned upgrade.</span></li>
+              </ul>
+            </div>
+
+            <div class="col-right-58">
+              <div class="visual-frame" style="height:100%;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">http://localhost:5173/dashboard/student  ·  Notification Bell</div>
+                  <span class="badge placeholder">UI Mockup · Replace</span>
+                </div>
+                <div class="vf-content">
+                  <div class="mockup-body">
+                    <div class="m-card" style="padding:10px 12px;">
+                      <div style="font-size:10.5px; font-weight:700; color:#102a56; margin-bottom:7px;">Capstone Journey Stepper</div>
+                      <div style="display:flex; align-items:center; justify-content:space-between; font-size:9.5px; font-weight:700; color:#475569;">
+                        <span style="color:#059669;">✓ Team</span>
+                        <span style="flex:1; height:2px; background:#059669; margin:0 5px;"></span>
+                        <span style="color:#059669;">✓ Supervisor</span>
+                        <span style="flex:1; height:2px; background:#059669; margin:0 5px;"></span>
+                        <span style="color:#1756b3;">● Milestones</span>
+                        <span style="flex:1; height:2px; background:#cbd5e1; margin:0 5px;"></span>
+                        <span>Defense</span>
+                        <span style="flex:1; height:2px; background:#cbd5e1; margin:0 5px;"></span>
+                        <span>Completed</span>
+                      </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1.1fr 0.9fr; gap:10px; flex:1;">
+                      <div class="m-card" style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="m-row"><strong style="color:#102a56; font-size:11.5px;">In-App Notification Events</strong><span class="m-pill blue">29 Codes</span></div>
+                        <div style="padding:6px 8px; background:#eff6ff; border-radius:6px; font-size:10px;"><strong>Supervision Confirmed</strong><br/><span style="color:#475569;">Coordinator locked your advisor slot.</span></div>
+                        <div style="padding:6px 8px; background:#fffbeb; border-radius:6px; font-size:10px;"><strong>Milestone Revision Required</strong><br/><span style="color:#475569;">Supervisor commented on Proposal v2.</span></div>
+                        <div style="padding:6px 8px; background:#ecfdf5; border-radius:6px; font-size:10px;"><strong>Defense Scheduled</strong><br/><span style="color:#475569;">Panel assigned · view room &amp; rubric.</span></div>
+                        <div style="padding:6px 8px; background:#f1f5f9; border-radius:6px; font-size:10px;"><strong>Grades Published</strong><br/><span style="color:#475569;">Defense evaluation finalized.</span></div>
+                      </div>
+                      <div class="m-card" style="display:flex; flex-direction:column; gap:8px;">
+                        <strong style="color:#102a56; font-size:11.5px;">Email Delivery Priority</strong>
+                        <div style="font-size:10px; line-height:1.45; display:flex; flex-direction:column; gap:6px;">
+                          <div style="padding:6px 8px; border:1px solid #a7f3d0; background:#ecfdf5; border-radius:6px;"><strong>1. Brevo HTTPS API</strong><br/>Port 443 · bypasses blocked SMTP</div>
+                          <div style="padding:6px 8px; border:1px solid #bfdbfe; background:#eff6ff; border-radius:6px;"><strong>2. Standard SMTP</strong><br/>e.g. Gmail SMTP via <code>EMAIL_HOST</code></div>
+                          <div style="padding:6px 8px; border:1px solid #e2e8f0; background:#f8fafc; border-radius:6px;"><strong>3. Console Backend</strong><br/>Safe local development printing</div>
+                        </div>
+                        <div style="font-size:9.5px; color:#92400e; background:#fffbeb; padding:5px 7px; border-radius:5px; border:1px solid #fde68a;">
+                          Currently wired to: <strong>Password Reset</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mockup-watermark">[SCREENSHOT: Dashboard &amp; Notification Bell]</div>
+                  </div>
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Replace with:</strong> real capture of <span class="code-chip">/dashboard/student</span> with notification dropdown open</span>
+                  <span class="code-chip">notifications_dashboard.png</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Notifications &amp; Visibility · 28 workflow event types + dual email backend</span>
+            <span class="slide-num">07 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 7</div>
+        <ul class="sn-list">
+          <li>Every key action triggers a persistent in-app notification — 28 domain event types across teams, research applications, supervision, milestones, and defenses.</li>
+          <li>Be transparent with the panel: outbound email is configured with Brevo HTTPS API (because Render free tier blocks outbound SMTP) plus Gmail/standard SMTP support, and right now it handles password resets.</li>
+          <li>Hooking those same email backends up to deadline reminders and defense alerts is a straightforward next step.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 8 — ARCHITECTURE & DATA MODEL
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="08 / 10">
+      <div class="slide-stage">
+        <section class="slide">
+          <div class="slide-kicker"><span class="kicker-dot"></span>System Design</div>
+          <h2 class="slide-title">Architecture &amp; Relational Data Model</h2>
+          <p class="slide-subtitle">Decoupled React + Django REST architecture deployed via GitHub → Render → Supabase PostgreSQL.</p>
+
+          <div class="slide-body" style="gap:18px;">
+            <div style="flex:0 0 58%; display:flex; flex-direction:column; gap:12px; min-width:0;">
+              <div class="visual-frame" style="flex:1;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">paper/figures/fig1_architecture.png</div>
+                  <span class="badge live">Verified Diagram</span>
+                </div>
+                <div class="vf-content">
+                  <img class="contain" src="assets/fig1_architecture.png" alt="TPMS three-tier system architecture diagram" />
+                </div>
+                <div class="vf-caption">
+                  <span><strong>3-Tier Stack:</strong> React 19 + TS + Tailwind v4 → Django 6.1 + DRF → Supabase PostgreSQL</span>
+                  <span class="code-chip">fig1</span>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px;">
+                <div class="card tint" style="padding:10px 12px; text-align:center;">
+                  <div style="font-size:21px; font-weight:800; color:#ffffff;">27</div>
+                  <div style="font-size:10.5px; color:#bae6fd; font-weight:600;">ORM Models</div>
+                </div>
+                <div class="card tint" style="padding:10px 12px; text-align:center;">
+                  <div style="font-size:21px; font-weight:800; color:#7dd3fc;">21</div>
+                  <div style="font-size:10.5px; color:#bae6fd; font-weight:600;">DB Constraints</div>
+                </div>
+                <div class="card tint" style="padding:10px 12px; text-align:center;">
+                  <div style="font-size:21px; font-weight:800; color:#6ee7b7;">5</div>
+                  <div style="font-size:10.5px; color:#bae6fd; font-weight:600;">Django Apps</div>
+                </div>
+                <div class="card tint" style="padding:10px 12px; text-align:center;">
+                  <div style="font-size:21px; font-weight:800; color:#fde68a;">12</div>
+                  <div style="font-size:10.5px; color:#bae6fd; font-weight:600;">Project States</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="flex:1; display:flex; flex-direction:column; gap:12px; min-width:0;">
+              <div class="visual-frame" style="flex:1;">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">Supabase PostgreSQL · Live Table Snapshot</div>
+                  <span class="badge live">Real DB Capture</span>
+                </div>
+                <div class="vf-content" style="background:#0f172a;">
+                  <img class="contain" style="background:#0f172a; padding:2px;" src="assets/db_table.png" alt="Live Supabase PostgreSQL table capture for research opportunities" />
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Live PostgreSQL Table</strong> (<span class="code-chip">research_researchopportunity</span>)</span>
+                  <span class="code-chip">db_table.png</span>
+                </div>
+              </div>
+              <div class="card" style="padding:12px 14px; border-left:4px solid var(--amber-600); background:var(--amber-50);">
+                <div style="font-size:11.5px; font-weight:700; color:#92400e;">Schema / ERD Note</div>
+                <p style="font-size:11.5px; color:#78350f; margin-top:2px;">
+                  There is <strong>no built-in ERD viewer route</strong> inside the React app. To show an interactive ERD live, open Supabase Dashboard → <strong>Database → Schema Visualizer</strong> (optional swap-in).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Architecture &amp; Data Model · GitHub CI → Render Hosting → Supabase PostgreSQL</span>
+            <span class="slide-num">08 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 8</div>
+        <ul class="sn-list">
+          <li>Walk left to right across the architecture diagram: a React 19 SPA communicates over HTTPS JSON with cookie/CSRF auth to Django 6.1 + DRF, backed by Supabase PostgreSQL through its transaction pooler.</li>
+          <li>Point out the real data integrity engineering: 27 ORM models and 21 partial unique/check constraints enforce rules like one active supervisor per project and unique version numbers directly at the database level.</li>
+          <li>Be upfront if asked about an ERD viewer: it lives in Supabase's Schema Visualizer rather than inside the student/faculty web app.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 9 — LIVE DEMO / IMPACT SUMMARY
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="09 / 10">
+      <div class="slide-stage">
+        <section class="slide alt-a">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Live Proof &amp; Takeaways</div>
+          <h2 class="slide-title">Live Verification &amp; Impact Summary</h2>
+          <p class="slide-subtitle">Running end-to-end today: real API calls, persistent PostgreSQL storage, and one source of truth for the whole department.</p>
+
+          <div class="slide-body col" style="gap:16px;">
+            <div class="grid-3">
+              <div class="card" style="border-top:4px solid var(--emerald-600); padding:14px 16px;">
+                <div class="card-title">Faster Coordination</div>
+                <p>Replaces separate spreadsheets, emails, and chats with role-scoped dashboards and instant in-app updates.</p>
+              </div>
+              <div class="card" style="border-top:4px solid var(--blue-600); padding:14px 16px;">
+                <div class="card-title">Fewer Quota Bottlenecks</div>
+                <p>Two-step supervision confirmation with database locks prevents double-booked faculty advisors.</p>
+              </div>
+              <div class="card" style="border-top:4px solid var(--navy-900); padding:14px 16px;">
+                <div class="card-title">Single Source of Truth</div>
+                <p>Immutable drafts, threaded review history, and rubric breakdowns stay linked to each project forever.</p>
+              </div>
+            </div>
+
+            <div class="grid-2" style="flex:1; min-height:0;">
+              <div class="visual-frame">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">GET /api/faculty/rankings/?limit=5  →  200 OK</div>
+                  <span class="badge live">Live API Proof</span>
+                </div>
+                <div class="vf-content" style="background:#18181b;">
+                  <img class="contain" style="background:#18181b; padding:2px;" src="assets/network_api.png" alt="Chrome DevTools network tab showing HTTP 200 JSON response from TPMS API" />
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Real DevTools Network Capture</strong> — JSON response + <span class="code-chip">/api/health/</span></span>
+                  <span class="code-chip">network_api.png</span>
+                </div>
+              </div>
+              <div class="visual-frame">
+                <div class="vf-chrome">
+                  <div class="vf-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+                  <div class="vf-url">http://localhost:5173/  (connected to PostgreSQL)</div>
+                  <span class="badge live">Live Capture</span>
+                </div>
+                <div class="vf-content">
+                  <img src="assets/live_home.png" alt="Live TPMS application UI connected to Django and Supabase PostgreSQL" />
+                </div>
+                <div class="vf-caption">
+                  <span><strong>Live UI Rendering</strong> — Verified connected during this run</span>
+                  <span class="code-chip">live_home.png</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card tint" style="padding:10px 18px; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:#e0f2fe;">
+              <span><strong style="color:#7dd3fc;">Live Demo Flow:</strong> Sign in → Form team → Match supervisor → Upload draft v2 → Score rubric defense</span>
+              <span class="badge live">DB: Connected · /api/health/ OK</span>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Live Demo &amp; Impact Summary · Verified end-to-end against PostgreSQL</span>
+            <span class="slide-num">09 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 9</div>
+        <ul class="sn-list">
+          <li>Point out the real Chrome DevTools Network capture on the left showing live HTTP 200 JSON responses alongside `/api/health/` confirming PostgreSQL is connected.</li>
+          <li>Tie the impact back to the problem on Slide 2: fewer lost files, no accidental quota collisions, and clear visibility for every role.</li>
+          <li>If doing a live demo right after this slide, follow the 5-step flow printed at the bottom strip so the walkthrough stays crisp and under 3 minutes.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SLIDE 10 — LIMITATIONS & NEXT STEPS
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="10 / 10">
+      <div class="slide-stage">
+        <section class="slide dark">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Honest Assessment &amp; Roadmap</div>
+          <h2 class="slide-title">Limitations &amp; Next Steps</h2>
+          <p class="slide-subtitle">A candid look at what still needs hardening — and the highest-impact upgrades ahead.</p>
+
+          <div class="slide-body" style="gap:24px; align-items:stretch;">
+            <div class="card dark-glass" style="flex:1; display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="card-title" style="font-size:17px; margin:0; color:#fda4af;">Current Limitations</div>
+                <span class="badge" style="background:rgba(244,63,94,0.18); color:#fecdd3; border:1px solid rgba(244,63,94,0.35);">Honest Scope</span>
+              </div>
+              <ul class="bullets" style="margin-top:4px; gap:14px;">
+                <li><span class="b-icon" style="background:rgba(244,63,94,0.18); color:#fda4af; border-color:rgba(244,63,94,0.3);">•</span><span><strong>Ephemeral file disk for PDFs:</strong> Avatars persist in PostgreSQL (<span style="font-family:monospace; font-size:13px;">StoredMedia</span>), while thesis deliverables still use local disk on Render free tier.</span></li>
+                <li><span class="b-icon" style="background:rgba(244,63,94,0.18); color:#fda4af; border-color:rgba(244,63,94,0.3);">•</span><span><strong>Scale &amp; concurrency testing:</strong> Automated tests run on SQLite; parallel stress tests on PostgreSQL and a full user study remain future work.</span></li>
+                <li><span class="b-icon" style="background:rgba(244,63,94,0.18); color:#fda4af; border-color:rgba(244,63,94,0.3);">•</span><span><strong>Email alerts scope:</strong> Outbound Brevo/SMTP email currently powers password resets only — workflow events are in-app today.</span></li>
+              </ul>
+            </div>
+
+            <div class="card dark-glass" style="flex:1; display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="card-title" style="font-size:17px; margin:0; color:#6ee7b7;">Realistic Next Steps</div>
+                <span class="badge" style="background:rgba(16,185,129,0.18); color:#a7f3d0; border:1px solid rgba(16,185,129,0.35);">Roadmap</span>
+              </div>
+              <ul class="bullets" style="margin-top:4px; gap:14px;">
+                <li><span class="b-icon" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border-color:rgba(16,185,129,0.3);">1</span><span><strong>Persistent storage &amp; email alerts:</strong> Move thesis PDFs to S3/Supabase Storage and trigger Brevo/SMTP emails for deadlines and defenses.</span></li>
+                <li><span class="b-icon" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border-color:rgba(16,185,129,0.3);">2</span><span><strong>Analytics &amp; exportable reports:</strong> Department progress dashboards plus one-click CSV/PDF grade and completion summaries.</span></li>
+                <li><span class="b-icon" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border-color:rgba(16,185,129,0.3);">3</span><span><strong>AI review aids &amp; smart matching:</strong> Topic similarity suggestions for supervisor matching and draft formatting/completeness checks.</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; padding:16px 22px; border-radius:12px; background:rgba(255,255,255,0.08); border:1px solid rgba(125,211,252,0.25); display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="font-size:20px; font-weight:800; color:#fff;">Thank You — Questions &amp; Live Demo</div>
+              <div style="font-size:13px; color:#cbd5e1; margin-top:2px;">MD Sazzad Hossain Khan Riyal (41240102058) · Radia Sultana (41240102007) · CSE Department</div>
+            </div>
+            <span class="badge dark" style="font-size:11px; padding:6px 12px;">Open for Q&amp;A</span>
+          </div>
+
+          <div class="slide-footer">
+            <span>Limitations &amp; Next Steps · End of 10-Slide Defense Deck</span>
+            <span class="slide-num">10 / 10</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Speaker Notes · Slide 10</div>
+        <ul class="sn-list">
+          <li>Panels appreciate honesty: call out the three real engineering gaps proactively before they are asked (cloud object storage for PDFs, PostgreSQL concurrency tests + user study, and expanding email beyond password resets).</li>
+          <li>Frame the roadmap around realistic value: storage + email alerts first, then analytics/exportable reports, then optional AI-assisted review and smart supervisor matching.</li>
+          <li>Close confidently, thank the evaluators, and invite questions or a live walkthrough of any role portal.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         APPENDIX — SCREENSHOT CHECKLIST
+         ═══════════════════════════════════════════════════════ -->
+    <div class="slide-block" data-label="Checklist">
+      <div class="slide-stage">
+        <section class="slide alt-b">
+          <div class="slide-kicker"><span class="kicker-dot"></span>Appendix · Pre-Defense Prep</div>
+          <h2 class="slide-title">Screenshot Checklist</h2>
+          <p class="slide-subtitle">Every visual in the deck — showing what is already captured from the live app/repo and what to swap in while signed in.</p>
+
+          <div class="slide-body col" style="gap:14px; margin-top:16px;">
+            <table class="check-table">
+              <thead>
+                <tr>
+                  <th style="width:60px;">Slide</th>
+                  <th style="width:170px;">File Name</th>
+                  <th style="width:120px;">Status</th>
+                  <th style="width:210px;">Route / View</th>
+                  <th>App State Needed Before Capturing</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1, 9</strong></td>
+                  <td><span class="code-chip">live_home.png</span></td>
+                  <td><span class="badge live">Captured</span></td>
+                  <td><span class="code-chip">/</span></td>
+                  <td>Public landing page loaded at 1280×720 with Faculty Leaderboard populated from live API.</td>
+                </tr>
+                <tr>
+                  <td><strong>3</strong></td>
+                  <td><span class="code-chip">fig2_lifecycle.png</span></td>
+                  <td><span class="badge live">Verified</span></td>
+                  <td><span class="code-chip">paper/figures/</span></td>
+                  <td>Already embedded — 12-state <span class="code-chip">Project.Status</span> FSM diagram matching backend models.</td>
+                </tr>
+                <tr>
+                  <td><strong>4</strong></td>
+                  <td><span class="code-chip">team_matching.png</span></td>
+                  <td><span class="badge placeholder">Placeholder</span></td>
+                  <td><span class="code-chip">/team</span> or <span class="code-chip">/faculty</span></td>
+                  <td>Log in as <strong>STUDENT</strong> with a formed team (2–4 members). Open faculty list showing live quota bars and a pending/confirmed request.</td>
+                </tr>
+                <tr>
+                  <td><strong>5</strong></td>
+                  <td><span class="code-chip">milestone_versions.png</span></td>
+                  <td><span class="badge placeholder">Placeholder</span></td>
+                  <td><span class="code-chip">/projects/:id/submissions</span></td>
+                  <td>Log in as <strong>STUDENT</strong> or <strong>FACULTY</strong> on an active project with 2+ uploaded versions (<span class="code-chip">v1, v2</span>) and a review/reply thread visible.</td>
+                </tr>
+                <tr>
+                  <td><strong>6</strong></td>
+                  <td><span class="code-chip">rubric_defense.png</span></td>
+                  <td><span class="badge placeholder">Placeholder</span></td>
+                  <td><span class="code-chip">/defenses/:id/evaluate</span></td>
+                  <td>Log in as <strong>DEFENSE_PANEL</strong>, <strong>FACULTY</strong>, or <strong>COORDINATOR</strong> on a scheduled defense showing panel roles and TEAM + INDIVIDUAL rubric rows.</td>
+                </tr>
+                <tr>
+                  <td><strong>7</strong></td>
+                  <td><span class="code-chip">notifications_dashboard.png</span></td>
+                  <td><span class="badge placeholder">Placeholder</span></td>
+                  <td><span class="code-chip">/dashboard/student</span></td>
+                  <td>Log in as <strong>STUDENT</strong> with 3+ unread/recent notifications. Click the notification bell dropdown open so event types show clearly.</td>
+                </tr>
+                <tr>
+                  <td><strong>8</strong></td>
+                  <td><span class="code-chip">fig1_architecture.png</span></td>
+                  <td><span class="badge live">Verified</span></td>
+                  <td><span class="code-chip">paper/figures/</span></td>
+                  <td>Already embedded — 3-tier React + Django + Supabase PostgreSQL + Brevo HTTPS API stack diagram.</td>
+                </tr>
+                <tr>
+                  <td><strong>8</strong></td>
+                  <td><span class="code-chip">db_table.png</span></td>
+                  <td><span class="badge live">Captured</span></td>
+                  <td>Supabase Table View</td>
+                  <td>Already embedded. <em>Optional ERD upgrade:</em> capture Supabase → Database → Schema Visualizer (no built-in ERD route in React app).</td>
+                </tr>
+                <tr>
+                  <td><strong>9</strong></td>
+                  <td><span class="code-chip">network_api.png</span></td>
+                  <td><span class="badge live">Captured</span></td>
+                  <td>DevTools Network</td>
+                  <td>Already embedded — real HTTP <span class="code-chip">200 OK</span> response from <span class="code-chip">/api/faculty/rankings/?limit=5</span>.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="card tint" style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; font-size:12px; color:#e0f2fe;">
+              <span><strong style="color:#7dd3fc;">How to swap a placeholder:</strong> Save your PNG into <span class="code-chip">presentation/defense_deck/assets/</span> using the exact filename above, then replace the <span class="code-chip">&lt;div class="mockup-body"&gt;…&lt;/div&gt;</span> inside that slide with <span class="code-chip">&lt;img src="assets/FILENAME.png" /&gt;</span>.</span>
+              <span class="badge dark">Tip: 1280×720 or 2× DPI</span>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Appendix · Screenshot Checklist (Not counted in the 10 defense slides)</span>
+            <span class="slide-num">APPENDIX</span>
+          </div>
+        </section>
+      </div>
+      <aside class="speaker-notes">
+        <div class="sn-label">Prep Notes · Checklist</div>
+        <ul class="sn-list">
+          <li>Hide or remove this Appendix page before the live defense (or stop at Slide 10 / 10 in Slide View).</li>
+          <li>Capturing the 4 authenticated screenshots takes about 2 minutes once signed in with seeded Student, Faculty, and Defense Panel accounts.</li>
+          <li>A standalone markdown copy is also saved at <code>presentation/defense_deck/SCREENSHOT_CHECKLIST.md</code>.</li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+
+  <div class="deck-progress" id="deckProgress"></div>
+
+  <script>
+    (function () {
+      const blocks = Array.from(document.querySelectorAll('.slide-block'));
+      const counter = document.getElementById('slideCounter');
+      const progress = document.getElementById('deckProgress');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnDeck = document.getElementById('btnModeDeck');
+      const btnHandout = document.getElementById('btnModeHandout');
+      const btnNotes = document.getElementById('btnNotes');
+      const btnPrint = document.getElementById('btnPrint');
+
+      let current = 0;
+
+      function scaleSlides() {
+        document.querySelectorAll('.slide-stage').forEach((stage) => {
+          const slide = stage.querySelector('.slide');
+          if (!slide) return;
+          const w = stage.clientWidth;
+          if (!w) return;
+          const scale = Math.min(1, w / 1280);
+          slide.style.transform = `scale(${scale})`;
+          stage.style.height = `${Math.round(720 * scale)}px`;
+        });
+      }
+
+      function render() {
+        blocks.forEach((b, i) => b.classList.toggle('is-current', i === current));
+        counter.textContent = blocks[current].dataset.label || `${current + 1} / ${blocks.length}`;
+        progress.style.width = `${((current + 1) / blocks.length) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === blocks.length - 1;
+        requestAnimationFrame(scaleSlides);
+      }
+
+      function go(delta) {
+        const next = Math.max(0, Math.min(blocks.length - 1, current + delta));
+        if (next !== current) {
+          current = next;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      btnPrev.addEventListener('click', () => go(-1));
+      btnNext.addEventListener('click', () => go(1));
+
+      btnDeck.addEventListener('click', () => {
+        document.body.classList.remove('mode-handout');
+        document.body.classList.add('mode-deck');
+        btnDeck.classList.add('active');
+        btnHandout.classList.remove('active');
+        render();
+      });
+
+      btnHandout.addEventListener('click', () => {
+        document.body.classList.remove('mode-deck');
+        document.body.classList.add('mode-handout');
+        btnHandout.classList.add('active');
+        btnDeck.classList.remove('active');
+        requestAnimationFrame(scaleSlides);
+      });
+
+      btnNotes.addEventListener('click', () => {
+        const hidden = document.body.classList.toggle('notes-hidden');
+        btnNotes.classList.toggle('active', !hidden);
+      });
+
+      btnPrint.addEventListener('click', () => window.print());
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          if (document.body.classList.contains('mode-deck')) {
+            e.preventDefault();
+            go(1);
+          }
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (document.body.classList.contains('mode-deck')) {
+            e.preventDefault();
+            go(-1);
+          }
+        } else if (e.key.toLowerCase() === 's') {
+          btnNotes.click();
+        }
+      });
+
+      window.addEventListener('resize', scaleSlides);
+      render();
+    })();
+  </script>
+</body>
+</html>

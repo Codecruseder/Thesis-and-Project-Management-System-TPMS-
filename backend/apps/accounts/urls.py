@@ -10,6 +10,9 @@ from .views import (
     CsrfCookieView,
     CurrentUserView,
     DefensePanelDashboardView,
+    EmailChangeRequestView,
+    EmailVerificationResendView,
+    EmailVerifyView,
     FacultyActivationView,
     FacultyDashboardView,
     FacultyDirectoryDetailView,
@@ -27,6 +30,7 @@ from .views import (
     PasswordResetCompleteView,
     PasswordResetConfirmView,
     PasswordResetRequestView,
+    PendingRegistrationEmailUpdateView,
     StudentActivationView,
     StudentDashboardView,
     StudentDirectoryDetailView,
@@ -40,6 +44,22 @@ from .views import (
 urlpatterns = [
     path('auth/csrf/', CsrfCookieView.as_view(), name='auth-csrf'),
     path('auth/register/', StudentRegisterView.as_view(), name='auth-register'),
+    path(
+        'auth/register/update-email/',
+        PendingRegistrationEmailUpdateView.as_view(),
+        name='auth-register-update-email',
+    ),
+    path('auth/verify-email/', EmailVerifyView.as_view(), name='auth-verify-email'),
+    path(
+        'auth/verify-email/resend/',
+        EmailVerificationResendView.as_view(),
+        name='auth-verify-email-resend',
+    ),
+    path(
+        'auth/email/change-request/',
+        EmailChangeRequestView.as_view(),
+        name='auth-email-change-request',
+    ),
     path('auth/login/', LoginView.as_view(), name='auth-login'),
     path('auth/logout/', LogoutView.as_view(), name='auth-logout'),
     path(

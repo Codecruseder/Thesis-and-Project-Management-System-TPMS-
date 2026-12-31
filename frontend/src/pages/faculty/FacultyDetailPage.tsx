@@ -32,25 +32,45 @@ export function FacultyDetailPage() {
 
   const [faculty, setFaculty] = useState<FacultyDirectoryMember | null>(null)
   const [myProject, setMyProject] = useState<ProjectDetail | null>(null)
+  const [projectLoadError, setProjectLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showRequestModal, setShowRequestModal] = useState(false)
+  const [requestNotice, setRequestNotice] = useState<string | null>(null)
   const [requestSuccess, setRequestSuccess] = useState<string | null>(null)
+  const [reloadNonce, setReloadNonce] = useState(0)
 
   useEffect(() => {
     if (!Number.isInteger(numericId) || numericId <= 0) {
       return
     }
     const controller = new AbortController()
+    const projectPromise = isStudent
+      ? fetchMyProject(controller.signal)
+          .then((res) => ({ data: res, error: null as string | null }))
+          .catch((err: unknown) => {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+              return { data: null, error: null as string | null }
+            }
+            return {
+              data: null,
+              error:
+                err instanceof ApiError
+                  ? err.message
+                  : 'Unable to check your team/project eligibility right now.',
+            }
+          })
+      : Promise.resolve({ data: null, error: null as string | null })
+
     Promise.all([
       fetchFacultyDetail(numericId, controller.signal),
-      isStudent
-        ? fetchMyProject(controller.signal).catch(() => null)
-        : Promise.resolve(null),
+      projectPromise,
     ])
-      .then(([member, projRes]) => {
+      .then(([member, projResult]) => {
+        if (controller.signal.aborted) return
         setFaculty(member)
-        setMyProject(projRes?.project ?? null)
+        setMyProject(projResult.data?.project ?? null)
+        setProjectLoadError(projResult.error)
         setError(null)
       })
       .catch((err: unknown) => {
@@ -74,7 +94,7 @@ export function FacultyDetailPage() {
       })
 
     return () => controller.abort()
-  }, [isStudent, numericId])
+  }, [isStudent, numericId, reloadNonce])
 
   const invalidId = !Number.isInteger(numericId) || numericId <= 0
   const facultyOpenSlots =
@@ -91,15 +111,25 @@ export function FacultyDetailPage() {
         (r.status === 'PENDING_FACULTY' || r.status === 'FACULTY_ACCEPTED'),
     ) ?? null
 
+  const projectAllowsRequest = Boolean(
+    myProject &&
+      (myProject.status === 'TOPIC_PROPOSED' ||
+        myProject.status === 'SUPERVISION_PENDING'),
+  )
+
   let supervisionPrompt = ''
   let canRequestSupervision = false
   if (!isStudent) {
     supervisionPrompt = 'Sign in as a Student Team Leader to submit a supervision request.'
+  } else if (projectLoadError) {
+    supervisionPrompt = projectLoadError
   } else if (!myProject) {
     supervisionPrompt =
       'Form a team and initialize a Capstone or Thesis Project under My Team before requesting supervision.'
   } else if (myProject.active_assignment) {
     supervisionPrompt = `Your project "${myProject.title}" already has assigned supervisor ${myProject.active_assignment.faculty.full_name}.`
+  } else if (!projectAllowsRequest) {
+    supervisionPrompt = `Supervision requests cannot be sent while your project is in "${myProject.status_display}" status.`
   } else if (!isTeamLeader) {
     supervisionPrompt =
       'Only your Team Leader can send formal supervision requests for your initialized project.'
@@ -128,6 +158,15 @@ export function FacultyDetailPage() {
             Back to Faculty Directory
           </Link>
         </div>
+
+        {requestSuccess && (
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-900"
+          >
+            {requestSuccess}
+          </div>
+        )}
 
         {!invalidId && loading && (
           <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-8 shadow-2xs">
@@ -384,6 +423,14 @@ export function FacultyDetailPage() {
                     />
                   </div>
                   <p className="text-xs text-slate-600">{supervisionPrompt}</p>
+                  {requestNotice && (
+                    <div
+                      role="alert"
+                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"
+                    >
+                      {requestNotice}
+                    </div>
+                  )}
                   {requestSuccess && (
                     <p
                       role="status"
@@ -392,28 +439,47 @@ export function FacultyDetailPage() {
                       {requestSuccess}
                     </p>
                   )}
-                  {!myProject && (
-                    <Link
-                      to="/team"
-                      className="inline-block pt-1 text-xs font-semibold text-university-600 hover:underline"
-                    >
-                      Go to My Team &rarr;
-                    </Link>
-                  )}
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {!myProject && !projectLoadError && (
+                      <Link
+                        to="/team"
+                        className="inline-block text-xs font-semibold text-university-600 hover:underline"
+                      >
+                        Go to My Team &rarr;
+                      </Link>
+                    )}
+                    {projectLoadError && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLoading(true)
+                          setReloadNonce((n) => n + 1)
+                        }}
+                        className="cursor-pointer text-xs font-semibold text-university-600 hover:underline"
+                      >
+                        Retry loading project status
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <button
                   type="button"
-                  disabled={!canRequestSupervision}
+                  aria-disabled={!canRequestSupervision}
                   title={!canRequestSupervision ? supervisionPrompt : undefined}
                   onClick={() => {
                     setRequestSuccess(null)
+                    if (!canRequestSupervision) {
+                      setRequestNotice(supervisionPrompt)
+                      return
+                    }
+                    setRequestNotice(null)
                     setShowRequestModal(true)
                   }}
                   className={
                     canRequestSupervision
                       ? 'cursor-pointer rounded-xl bg-university-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-university-700'
-                      : 'cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-500'
+                      : 'cursor-pointer rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition hover:bg-amber-100'
                   }
                 >
                   {existingOpenRequest
@@ -434,9 +500,11 @@ export function FacultyDetailPage() {
           onSubmitted={({ project }) => {
             setMyProject(project)
             setShowRequestModal(false)
+            setRequestNotice(null)
             setRequestSuccess(
               `Supervision request sent to ${faculty.full_name} for "${project.title}".`,
             )
+            window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
       )}

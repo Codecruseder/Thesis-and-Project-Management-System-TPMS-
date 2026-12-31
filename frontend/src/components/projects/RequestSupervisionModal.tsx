@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { ApiError } from '../../api/client'
 import { createSupervisionRequest } from '../../api/projects'
 import type { ProjectDetail, SupervisionRequest } from '../../types/project'
@@ -36,11 +37,24 @@ export function RequestSupervisionModal({
   const [pitchMessage, setPitchMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    textareaRef.current?.focus()
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose, submitting])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!pitchMessage.trim()) {
       setError('Please enter a short pitch explaining how your project aligns with this advisor.')
+      textareaRef.current?.focus()
       return
     }
     setSubmitting(true)
@@ -64,11 +78,17 @@ export function RequestSupervisionModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="request-supervision-title"
+      data-no-3d="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          onClose()
+        }
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs"
     >
       <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
@@ -94,7 +114,7 @@ export function RequestSupervisionModal({
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6">
+        <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6">
           <div className="rounded-xl border border-slate-200 bg-cool-grey/70 p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-charcoal">{project.title}</span>
@@ -131,11 +151,14 @@ export function RequestSupervisionModal({
               Supervision Pitch Message *
             </label>
             <textarea
+              ref={textareaRef}
               id="supervision-pitch-input"
               rows={4}
-              required
               value={pitchMessage}
-              onChange={(e) => setPitchMessage(e.target.value)}
+              onChange={(e) => {
+                setPitchMessage(e.target.value)
+                if (error) setError(null)
+              }}
               placeholder={`Introduce your team (${project.team.name}), technical readiness, and why you want ${faculty.full_name} as your advisor...`}
               className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-slate-400 focus:border-university-600 focus:ring-2 focus:ring-university-600/15 focus:outline-none"
             />
@@ -159,6 +182,7 @@ export function RequestSupervisionModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

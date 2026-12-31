@@ -82,6 +82,8 @@ export interface User {
   id: number
   email: string
   recovery_email: string
+  is_email_verified?: boolean
+  pending_email_change?: string | null
   first_name: string
   last_name: string
   role: UserRole
@@ -91,6 +93,22 @@ export interface User {
   student_profile: StudentProfile | null
   faculty_profile: FacultyProfile | null
   coordinator_profile: CoordinatorProfile | null
+}
+
+export interface StudentRegisterResponse {
+  verification_required: boolean
+  email: string
+  email_dispatched: boolean
+  expires_in_minutes: number
+  detail: string
+}
+
+export interface EmailVerifyResponse {
+  verified: boolean
+  purpose: 'REGISTER' | 'CHANGE_EMAIL'
+  email: string
+  user?: User | null
+  detail: string
 }
 
 export interface StudentRegisterPayload {

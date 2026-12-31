@@ -2,7 +2,14 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import CoordinatorProfile, FacultyProfile, Notification, StudentProfile, User
+from .models import (
+    CoordinatorProfile,
+    EmailVerificationToken,
+    FacultyProfile,
+    Notification,
+    StudentProfile,
+    User,
+)
 
 
 class StudentProfileInline(admin.StackedInline):

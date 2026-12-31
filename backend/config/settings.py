@@ -203,6 +203,14 @@ REST_FRAMEWORK = {
             'PASSWORD_RESET_CONFIRM_RATE',
             '10/hour',
         ),
+        'email_verify_request_ip': os.environ.get(
+            'EMAIL_VERIFY_REQUEST_RATE',
+            '15/hour',
+        ),
+        'email_verify_confirm_ip': os.environ.get(
+            'EMAIL_VERIFY_CONFIRM_RATE',
+            '30/hour',
+        ),
     },
 }
 
@@ -233,6 +241,9 @@ FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173').strip().r
 
 # Password reset token lifetime in seconds (default: 1 hour)
 PASSWORD_RESET_TIMEOUT = int(os.environ.get('PASSWORD_RESET_TIMEOUT', '3600') or '3600')
+
+# Email verification code/link lifetime in seconds (default: 30 minutes)
+EMAIL_VERIFICATION_TIMEOUT = int(os.environ.get('EMAIL_VERIFICATION_TIMEOUT', '1800') or '1800')
 
 # Default fallback team size policy when a department has no explicit DepartmentTeamPolicy row
 TPMS_DEFAULT_TEAM_MIN_SIZE = int(os.environ.get('TPMS_DEFAULT_TEAM_MIN_SIZE', '2') or '2')

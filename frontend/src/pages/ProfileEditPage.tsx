@@ -12,6 +12,7 @@ import { ApiError } from '../api/client'
 import { ProfilePictureField } from '../components/ProfilePictureField'
 import { ProfileShell } from '../components/ProfileShell'
 import { ContactAndSocialEditor } from '../components/ContactAndSocialEditor'
+import { EmailChangeCard } from '../components/EmailChangeCard'
 import { ResearchInterestsEditor } from '../components/ResearchInterestsEditor'
 import { FacultyProfileFieldsEditor } from '../components/faculty/FacultyProfileFieldsEditor'
 import { ArrowLeftIcon } from '../components/icons'
@@ -630,6 +631,8 @@ export function ProfileEditPage() {
           </div>
         </form>
       </section>
+
+      <EmailChangeCard />
     </ProfileShell>
   )
 }

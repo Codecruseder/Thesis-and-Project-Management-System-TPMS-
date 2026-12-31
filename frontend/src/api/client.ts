@@ -23,12 +23,22 @@ export type FieldErrors = Record<string, string[]>
 export class ApiError extends Error {
   status: number
   fieldErrors: FieldErrors
+  code?: string
+  email?: string
 
-  constructor(message: string, status: number, fieldErrors: FieldErrors = {}) {
+  constructor(
+    message: string,
+    status: number,
+    fieldErrors: FieldErrors = {},
+    code?: string,
+    email?: string,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fieldErrors = fieldErrors
+    this.code = code
+    this.email = email
   }
 }
 
@@ -64,14 +74,18 @@ export function prefetchCsrfToken(): void {
 function parseErrorPayload(payload: unknown, fallback: string): {
   message: string
   fieldErrors: FieldErrors
+  code?: string
+  email?: string
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallback, fieldErrors: {} }
   }
 
   const record = payload as Record<string, unknown>
+  const code = typeof record.code === 'string' ? record.code : undefined
+  const email = typeof record.email === 'string' ? record.email : undefined
   if (typeof record.detail === 'string') {
-    return { message: record.detail, fieldErrors: {} }
+    return { message: record.detail, fieldErrors: {}, code, email }
   }
 
   const fieldErrors: FieldErrors = {}
@@ -91,6 +105,8 @@ function parseErrorPayload(payload: unknown, fallback: string): {
   return {
     message: messages[0] ?? fallback,
     fieldErrors,
+    code,
+    email,
   }
 }
 
@@ -131,8 +147,8 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const fallback = `Request failed (${response.status} ${response.statusText})`
-    const { message, fieldErrors } = parseErrorPayload(payload, fallback)
-    throw new ApiError(message, response.status, fieldErrors)
+    const { message, fieldErrors, code, email } = parseErrorPayload(payload, fallback)
+    throw new ApiError(message, response.status, fieldErrors, code, email)
   }
 
   return payload as T

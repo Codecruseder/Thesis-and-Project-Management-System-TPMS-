@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type {
   LoginPayload,
   StudentRegisterPayload,
+  StudentRegisterResponse,
   User,
 } from '../types/auth'
 
@@ -9,7 +10,7 @@ export interface AuthContextValue {
   user: User | null
   isLoading: boolean
   login: (payload: LoginPayload) => Promise<User>
-  register: (payload: StudentRegisterPayload) => Promise<User>
+  register: (payload: StudentRegisterPayload) => Promise<StudentRegisterResponse>
   logout: () => Promise<void>
   refreshUser: () => Promise<User | null>
   setUser: (user: User | null) => void

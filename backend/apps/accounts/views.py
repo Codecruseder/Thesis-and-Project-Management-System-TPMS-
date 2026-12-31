@@ -7,10 +7,12 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import EmailMultiAlternatives
+from django.db import transaction
 from django.db.models import Count, F, IntegerField, OuterRef, Q, Subquery, TextField, Value
 from django.db.models.functions import Cast, Coalesce, Concat
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -21,7 +23,15 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .email_verification import (
+    issue_email_verification,
+    send_email_verification,
+    verify_by_code,
+    verify_by_link_token,
+)
 from .models import (
+    EmailVerificationPurpose,
+    EmailVerificationToken,
     FacultyProfile,
     Notification,
     NotificationType,
@@ -72,6 +82,8 @@ from .serializers import (
     UserSerializer,
 )
 from .throttles import (
+    EmailVerifyConfirmIPThrottle,
+    EmailVerifyRequestIPThrottle,
     PasswordResetConfirmIPThrottle,
     PasswordResetRequestEmailThrottle,
     PasswordResetRequestIPThrottle,
@@ -92,7 +104,7 @@ class CsrfCookieView(APIView):
 
 @method_decorator(csrf_protect, name='dispatch')
 class StudentRegisterView(APIView):
-    """Public registration endpoint restricted exclusively to students."""
+    """Public registration endpoint restricted exclusively to students; requires email verification."""
 
     permission_classes = [AllowAny]
 
@@ -100,9 +112,40 @@ class StudentRegisterView(APIView):
         serializer = StudentRegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        login(request, user)
+
+        _, raw_code, raw_link_token = issue_email_verification(
+            user,
+            purpose=EmailVerificationPurpose.REGISTER,
+            target_email=user.email,
+        )
+        email_dispatched = True
+        try:
+            send_email_verification(
+                user,
+                purpose=EmailVerificationPurpose.REGISTER,
+                target_email=user.email,
+                raw_code=raw_code,
+                raw_link_token=raw_link_token,
+            )
+        except Exception:
+            email_dispatched = False
+            logger.warning('Registration verification email dispatch failed.')
+
+        timeout_minutes = max(1, int(getattr(settings, 'EMAIL_VERIFICATION_TIMEOUT', 1800)) // 60)
         return Response(
-            {'user': UserSerializer(user).data},
+            {
+                'verification_required': True,
+                'email': user.email,
+                'email_dispatched': email_dispatched,
+                'expires_in_minutes': timeout_minutes,
+                'detail': (
+                    'Account created! Please verify your email address using the '
+                    '6-digit code or link we sent before signing in.'
+                    if email_dispatched
+                    else 'Account created, but we could not send the verification email right now. '
+                    'Please verify or resend the code on the next screen.'
+                ),
+            },
             status=status.HTTP_201_CREATED,
         )
 
@@ -151,6 +194,18 @@ class LoginView(APIView):
             )
 
         if not candidate.is_active:
+            if not candidate.is_email_verified:
+                return Response(
+                    {
+                        'detail': (
+                            'Please verify your email address before signing in. '
+                            'Enter the 6-digit code or click the link we sent to your email.'
+                        ),
+                        'code': 'EMAIL_NOT_VERIFIED',
+                        'email': candidate.email,
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             return Response(
                 {'detail': 'This account is inactive. Please contact an administrator.'},
                 status=status.HTTP_403_FORBIDDEN,
@@ -832,6 +887,339 @@ class PasswordResetCompleteView(APIView):
                     'You can now sign in with your new password.'
                 )
             },
+            status=status.HTTP_200_OK,
+        )
+
+
+def _validate_email_address(raw_email: str) -> str | None:
+    from django.core.validators import validate_email
+
+    cleaned = (raw_email or '').strip().lower()
+    if not cleaned:
+        return None
+    try:
+        validate_email(cleaned)
+    except DjangoValidationError:
+        return None
+    return cleaned
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class EmailVerifyView(APIView):
+    """Verifies an account activation or email-change request via 6-digit code or link token."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [EmailVerifyConfirmIPThrottle]
+
+    def post(self, request):
+        raw_token = str(request.data.get('token', '') or '').strip()
+        raw_email = str(request.data.get('email', '') or '').strip().lower()
+        raw_code = str(request.data.get('code', '') or '').strip()
+
+        if raw_token:
+            record, err = verify_by_link_token(raw_token)
+        else:
+            record, err = verify_by_code(email=raw_email, code=raw_code)
+
+        if err or record is None:
+            return Response(
+                {'detail': err or 'Invalid verification request.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=record.user_id)
+            if record.purpose == EmailVerificationPurpose.CHANGE_EMAIL:
+                conflict = (
+                    User.objects.filter(email__iexact=record.target_email)
+                    .exclude(pk=user.pk)
+                    .exists()
+                )
+                if conflict:
+                    record.used_at = now
+                    record.save(update_fields=['used_at'])
+                    return Response(
+                        {'detail': 'That email address is already registered to another account.'},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+                old_email = user.email
+                user.email = record.target_email
+                user.is_email_verified = True
+                user.save(update_fields=['email', 'is_email_verified'])
+                EmailVerificationToken.objects.filter(
+                    user=user,
+                    purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+                    used_at__isnull=True,
+                ).update(used_at=now)
+                create_notification(
+                    recipient=user,
+                    actor=user,
+                    notification_type=NotificationType.SYSTEM,
+                    title='Login Email Updated',
+                    message=(
+                        f'Your login email was updated from {old_email} to {user.email}.'
+                    ),
+                    link='/profile',
+                )
+                return Response(
+                    {
+                        'verified': True,
+                        'purpose': record.purpose,
+                        'email': user.email,
+                        'user': (
+                            UserSerializer(user).data
+                            if request.user.is_authenticated and request.user.pk == user.pk
+                            else None
+                        ),
+                        'detail': f'Email updated and verified! Your login email is now {user.email}.',
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+            # Registration activation
+            user.is_active = True
+            user.is_email_verified = True
+            user.save(update_fields=['is_active', 'is_email_verified'])
+            EmailVerificationToken.objects.filter(
+                user=user,
+                purpose=EmailVerificationPurpose.REGISTER,
+                used_at__isnull=True,
+            ).update(used_at=now)
+
+        return Response(
+            {
+                'verified': True,
+                'purpose': record.purpose,
+                'email': user.email,
+                'detail': 'Your email has been verified and your account is now active. You can sign in now.',
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class EmailVerificationResendView(APIView):
+    """Resends a verification code/link for a pending registration or pending email change."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [EmailVerifyRequestIPThrottle]
+
+    GENERIC_MSG = (
+        'If there is an unverified account or pending email change matching that address, '
+        'a fresh verification code and link have been sent.'
+    )
+
+    def post(self, request):
+        email = _validate_email_address(str(request.data.get('email', '') or ''))
+        if not email:
+            return Response(
+                {'detail': 'Please enter a valid email address.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # 1. Pending unverified registration
+        pending_user = User.objects.filter(
+            email__iexact=email,
+            is_active=False,
+            is_email_verified=False,
+        ).first()
+        if pending_user is not None:
+            _, raw_code, raw_link_token = issue_email_verification(
+                pending_user,
+                purpose=EmailVerificationPurpose.REGISTER,
+                target_email=pending_user.email,
+            )
+            try:
+                send_email_verification(
+                    pending_user,
+                    purpose=EmailVerificationPurpose.REGISTER,
+                    target_email=pending_user.email,
+                    raw_code=raw_code,
+                    raw_link_token=raw_link_token,
+                )
+            except Exception:
+                logger.warning('Verification resend dispatch failed.')
+        else:
+            # 2. Active user with a pending email change to this target address
+            pending_change = (
+                EmailVerificationToken.objects.select_related('user')
+                .filter(
+                    target_email__iexact=email,
+                    purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+                    used_at__isnull=True,
+                )
+                .order_by('-created_at', '-id')
+                .first()
+            )
+            if pending_change is not None and pending_change.user.is_active:
+                _, raw_code, raw_link_token = issue_email_verification(
+                    pending_change.user,
+                    purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+                    target_email=email,
+                )
+                try:
+                    send_email_verification(
+                        pending_change.user,
+                        purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+                        target_email=email,
+                        raw_code=raw_code,
+                        raw_link_token=raw_link_token,
+                    )
+                except Exception:
+                    logger.warning('Email-change verification resend failed.')
+
+        return Response({'detail': self.GENERIC_MSG}, status=status.HTTP_200_OK)
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PendingRegistrationEmailUpdateView(APIView):
+    """Lets an unverified newly registered student fix a mistyped email before activation."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [EmailVerifyRequestIPThrottle]
+
+    def post(self, request):
+        current_email = _validate_email_address(str(request.data.get('current_email', '') or ''))
+        new_email = _validate_email_address(str(request.data.get('new_email', '') or ''))
+        password = str(request.data.get('password', '') or '')
+
+        if not current_email or not new_email or not password:
+            return Response(
+                {'detail': 'Current email, corrected email, and password are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if current_email == new_email:
+            return Response(
+                {'detail': 'Enter a different email address from your current one.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(
+            email__iexact=current_email,
+            is_active=False,
+            is_email_verified=False,
+        ).first()
+        if user is None or not user.check_password(password):
+            return Response(
+                {'detail': 'No unverified account matched that email and password.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+            return Response(
+                {'detail': 'An account with that corrected email address already exists.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            user.email = new_email
+            user.save(update_fields=['email'])
+            _, raw_code, raw_link_token = issue_email_verification(
+                user,
+                purpose=EmailVerificationPurpose.REGISTER,
+                target_email=new_email,
+            )
+
+        email_dispatched = True
+        try:
+            send_email_verification(
+                user,
+                purpose=EmailVerificationPurpose.REGISTER,
+                target_email=new_email,
+                raw_code=raw_code,
+                raw_link_token=raw_link_token,
+            )
+        except Exception:
+            email_dispatched = False
+            logger.warning('Corrected-email verification dispatch failed.')
+
+        return Response(
+            {
+                'email': new_email,
+                'email_dispatched': email_dispatched,
+                'detail': (
+                    f'Updated your pending account email to {new_email} and sent a new verification code and link.'
+                    if email_dispatched
+                    else f'Updated your pending account email to {new_email}, but sending the email failed. Please resend the code.'
+                ),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class EmailChangeRequestView(APIView):
+    """Requests an email-address change for an authenticated user; verified before switching."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [EmailVerifyRequestIPThrottle]
+
+    def post(self, request):
+        new_email = _validate_email_address(str(request.data.get('new_email', '') or ''))
+        password = str(request.data.get('password', '') or '')
+
+        if not new_email:
+            return Response(
+                {'detail': 'Please enter a valid new email address.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not password or not request.user.check_password(password):
+            return Response(
+                {'detail': 'Your current password is incorrect.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_email == request.user.email.strip().lower():
+            return Response(
+                {'detail': 'The new email address must be different from your current email.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if User.objects.filter(email__iexact=new_email).exclude(pk=request.user.pk).exists():
+            return Response(
+                {'detail': 'An account with this email address already exists.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        _, raw_code, raw_link_token = issue_email_verification(
+            request.user,
+            purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+            target_email=new_email,
+        )
+        try:
+            send_email_verification(
+                request.user,
+                purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+                target_email=new_email,
+                raw_code=raw_code,
+                raw_link_token=raw_link_token,
+            )
+        except Exception:
+            logger.warning('Email-change verification dispatch failed.')
+            return Response(
+                {'detail': 'Could not send verification email right now. Please try again later.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        return Response(
+            {
+                'pending_email_change': new_email,
+                'detail': (
+                    f'We sent a 6-digit code and verification link to {new_email}. '
+                    'Your login email will switch once verified.'
+                ),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request):
+        """Cancel any pending email-change request for the authenticated user."""
+        EmailVerificationToken.objects.filter(
+            user=request.user,
+            purpose=EmailVerificationPurpose.CHANGE_EMAIL,
+            used_at__isnull=True,
+        ).update(used_at=timezone.now())
+        return Response(
+            {'detail': 'Pending email change cancelled.'},
             status=status.HTTP_200_OK,
         )
 

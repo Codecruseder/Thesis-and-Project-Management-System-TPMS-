@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError, prefetchCsrfToken } from '../api/client'
 import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { EyeIcon, EyeOffIcon, GraduationCapIcon } from '../components/icons'
@@ -9,11 +9,14 @@ import { ROLE_DASHBOARD_PATHS } from '../types/auth'
 export function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const notice = (location.state as { notice?: string } | null)?.notice ?? null
 
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export function LoginPage() {
     }
 
     setSubmitting(true)
+    setUnverifiedEmail(null)
     try {
       const signedInUser = await login({
         identifier: identifier.trim(),
@@ -43,6 +47,9 @@ export function LoginPage() {
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
+        if (err.code === 'EMAIL_NOT_VERIFIED' && err.email) {
+          setUnverifiedEmail(err.email)
+        }
       } else {
         setError('Unable to sign in. Please verify the API server is running.')
       }
@@ -67,12 +74,29 @@ export function LoginPage() {
           </p>
         </div>
 
+        {notice && !error && (
+          <div
+            role="status"
+            className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-900 sm:text-[13px]"
+          >
+            {notice}
+          </div>
+        )}
+
         {error && (
           <div
             role="alert"
             className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 sm:text-[13px]"
           >
-            {error}
+            <p>{error}</p>
+            {unverifiedEmail && (
+              <Link
+                to={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`}
+                className="mt-1.5 inline-block font-semibold text-university-700 underline"
+              >
+                Verify email / resend code &rarr;
+              </Link>
+            )}
           </div>
         )}
 

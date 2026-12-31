@@ -47,9 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const register = useCallback(async (payload: StudentRegisterPayload) => {
-    const createdUser = await registerStudent(payload)
-    setUser(createdUser)
-    return createdUser
+    return registerStudent(payload)
   }, [])
 
   const logout = useCallback(async () => {

@@ -55,6 +55,7 @@ export function OpportunityDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [showApplyModal, setShowApplyModal] = useState(false)
   const [showSupervisionModal, setShowSupervisionModal] = useState(false)
+  const [supervisionNotice, setSupervisionNotice] = useState<string | null>(null)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
@@ -163,6 +164,12 @@ export function OpportunityDetailPage() {
         ) ?? null)
       : null
 
+  const projectAllowsRequest = Boolean(
+    myProject &&
+      (myProject.status === 'TOPIC_PROPOSED' ||
+        myProject.status === 'SUPERVISION_PENDING'),
+  )
+
   let supervisionHint = ''
   let canRequestSupervision = false
   if (isStudent && !isStudentPost && facultyAuthor) {
@@ -171,6 +178,8 @@ export function OpportunityDetailPage() {
         'Form a team and initialize a Project under My Team to formally request team supervision.'
     } else if (myProject.active_assignment) {
       supervisionHint = `Project already assigned to ${myProject.active_assignment.faculty.full_name}.`
+    } else if (!projectAllowsRequest) {
+      supervisionHint = `Supervision requests cannot be sent while your project is in "${myProject.status_display}" status.`
     } else if (!isTeamLeader) {
       supervisionHint = 'Only your Team Leader can submit a supervision request.'
     } else if (existingFacultyRequest) {
@@ -456,6 +465,14 @@ export function OpportunityDetailPage() {
                         />
                       </div>
                       <p className="text-xs text-slate-600">{supervisionHint}</p>
+                      {supervisionNotice && (
+                        <div
+                          role="alert"
+                          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900"
+                        >
+                          {supervisionNotice}
+                        </div>
+                      )}
                       {!myProject && (
                         <Link
                           to="/team"
@@ -468,16 +485,21 @@ export function OpportunityDetailPage() {
 
                     <button
                       type="button"
-                      disabled={!canRequestSupervision}
+                      aria-disabled={!canRequestSupervision}
                       title={!canRequestSupervision ? supervisionHint : undefined}
                       onClick={() => {
                         setSuccessMessage(null)
+                        if (!canRequestSupervision) {
+                          setSupervisionNotice(supervisionHint)
+                          return
+                        }
+                        setSupervisionNotice(null)
                         setShowSupervisionModal(true)
                       }}
                       className={
                         canRequestSupervision
                           ? 'cursor-pointer rounded-lg bg-navy-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-900'
-                          : 'cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-500'
+                          : 'cursor-pointer rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100'
                       }
                     >
                       {existingFacultyRequest

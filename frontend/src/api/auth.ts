@@ -5,6 +5,7 @@ import type {
   AdminManageUpdatePayload,
   AdminPasswordActionPayload,
   AdminPasswordActionResponse,
+  EmailVerifyResponse,
   FacultyCreatePayload,
   FacultyDirectoryMember,
   FacultyManageListResponse,
@@ -26,6 +27,7 @@ import type {
   StudentManageListResponse,
   StudentManageUpdatePayload,
   StudentRegisterPayload,
+  StudentRegisterResponse,
   User,
   UserRole,
 } from '../types/auth'
@@ -56,12 +58,64 @@ interface FacultyDetailEnvelope {
 
 export async function registerStudent(
   payload: StudentRegisterPayload,
-): Promise<User> {
-  const res = await apiRequest<UserEnvelope>('/api/auth/register/', {
+): Promise<StudentRegisterResponse> {
+  return apiRequest<StudentRegisterResponse>('/api/auth/register/', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  return res.user
+}
+
+export async function verifyEmail(
+  payload: { email: string; code: string } | { token: string },
+): Promise<EmailVerifyResponse> {
+  return apiRequest<EmailVerifyResponse>('/api/auth/verify-email/', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function resendEmailVerification(email: string): Promise<string> {
+  const res = await apiRequest<{ detail: string }>(
+    '/api/auth/verify-email/resend/',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    },
+  )
+  return res.detail
+}
+
+export async function updatePendingRegistrationEmail(payload: {
+  current_email: string
+  password: string
+  new_email: string
+}): Promise<{ email: string; email_dispatched: boolean; detail: string }> {
+  return apiRequest<{ email: string; email_dispatched: boolean; detail: string }>(
+    '/api/auth/register/update-email/',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export async function requestEmailChange(payload: {
+  new_email: string
+  password: string
+}): Promise<{ pending_email_change: string; detail: string }> {
+  return apiRequest<{ pending_email_change: string; detail: string }>(
+    '/api/auth/email/change-request/',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export async function cancelEmailChange(): Promise<{ detail: string }> {
+  return apiRequest<{ detail: string }>('/api/auth/email/change-request/', {
+    method: 'DELETE',
+  })
 }
 
 export async function loginUser(payload: LoginPayload): Promise<User> {

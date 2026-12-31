@@ -386,6 +386,7 @@ class CoordinatorProfileSerializer(serializers.ModelSerializer):
 
 class UserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
+    pending_email_change = serializers.SerializerMethodField()
     student_profile = serializers.SerializerMethodField()
     faculty_profile = serializers.SerializerMethodField()
     coordinator_profile = serializers.SerializerMethodField()
@@ -396,6 +397,8 @@ class UserSerializer(serializers.ModelSerializer):
             'id',
             'email',
             'recovery_email',
+            'is_email_verified',
+            'pending_email_change',
             'first_name',
             'last_name',
             'role',
@@ -407,6 +410,11 @@ class UserSerializer(serializers.ModelSerializer):
             'coordinator_profile',
         ]
         read_only_fields = fields
+
+    def get_pending_email_change(self, obj: User) -> str | None:
+        from .email_verification import get_pending_email_change
+
+        return get_pending_email_change(obj)
 
     def get_student_profile(self, obj: User):
         if obj.role != UserRole.STUDENT:
@@ -550,6 +558,8 @@ class StudentRegistrationSerializer(serializers.Serializer):
                 first_name=validated_data['first_name'],
                 last_name=validated_data['last_name'],
                 role=UserRole.STUDENT,
+                is_active=False,
+                is_email_verified=False,
             )
             StudentProfile.objects.create(
                 user=user,
@@ -620,7 +630,7 @@ class ProfileUpdateSerializer(serializers.Serializer):
                 'is_staff': 'You cannot modify staff privileges.',
                 'is_superuser': 'You cannot modify superuser privileges.',
                 'is_active': 'You cannot change your account active status.',
-                'email': 'Email address cannot be changed through profile updates.',
+                'email': 'Use the email verification flow in Edit Profile to update your email address.',
                 'student_id': 'Student ID cannot be changed after registration.',
             },
         )
@@ -1392,6 +1402,8 @@ class StudentManageCreateSerializer(serializers.Serializer):
                 first_name=validated_data['first_name'],
                 last_name=validated_data['last_name'],
                 role=UserRole.STUDENT,
+                is_active=False,
+                is_email_verified=False,
             )
             profile = StudentProfile.objects.create(
                 user=user,
