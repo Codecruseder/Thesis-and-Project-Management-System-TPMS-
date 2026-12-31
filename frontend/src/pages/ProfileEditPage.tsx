@@ -24,7 +24,7 @@ import {
   type FacultyEducation,
   type SocialLinks,
 } from '../types/auth'
-import { getUserProfilePicture } from '../utils/profile'
+import { getUserProfilePicture, validateGmailAddress } from '../utils/profile'
 
 export function ProfileEditPage() {
   const { user, setUser, refreshUser } = useAuth()
@@ -192,9 +192,18 @@ export function ProfileEditPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setSaving(true)
     setError(null)
     setPictureError(null)
+
+    if (recoveryEmail.trim()) {
+      const recoveryErr = validateGmailAddress(recoveryEmail, 'Recovery Gmail')
+      if (recoveryErr) {
+        setError(recoveryErr)
+        return
+      }
+    }
+
+    setSaving(true)
 
     try {
       let cleanedFacultyPayload:
@@ -449,6 +458,42 @@ export function ProfileEditPage() {
             <div>
               <div className="flex items-center justify-between gap-2">
                 <label
+                  htmlFor="profile-login-email-readonly"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Login Email (Gmail)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = document.getElementById('change-login-email')
+                    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    window.setTimeout(() => {
+                      document.getElementById('new-login-email')?.focus()
+                    }, 350)
+                  }}
+                  className="cursor-pointer text-xs font-semibold text-university-600 hover:underline"
+                >
+                  Change Login Email (Verify Required) &darr;
+                </button>
+              </div>
+              <input
+                id="profile-login-email-readonly"
+                type="email"
+                disabled
+                value={user.email}
+                className="mt-1 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Mistyped or want to switch your login Gmail? Use{' '}
+                <strong className="text-charcoal">Login Email Address</strong>{' '}
+                below — we will send a verification code and link before changing it.
+              </p>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
                   htmlFor="profile-recovery-email"
                   className="block text-sm font-medium text-slate-700"
                 >
@@ -460,12 +505,15 @@ export function ProfileEditPage() {
                 id="profile-recovery-email"
                 type="email"
                 value={recoveryEmail}
-                onChange={(e) => setRecoveryEmail(e.target.value)}
+                onChange={(e) => {
+                  setRecoveryEmail(e.target.value)
+                  if (error) setError(null)
+                }}
                 placeholder="yourname@gmail.com"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-charcoal focus:border-university-600 focus:outline-none"
               />
               <p className="mt-1 text-xs text-slate-500">
-                Used to receive password reset links if you forget your password. Leave blank to fall back to your login email ({user.email}).
+                Must be a valid <strong className="font-mono">@gmail.com</strong> address. Used to receive password reset links if you forget your password; leave blank to fall back to your login email ({user.email}).
               </p>
             </div>
           </div>

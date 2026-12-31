@@ -7,6 +7,7 @@ import {
 } from '../api/auth'
 import { ApiError } from '../api/client'
 import { useAuth } from '../context/useAuth'
+import { validateGmailAddress } from '../utils/profile'
 import { CheckCircleIcon, MailIcon } from './icons'
 
 export function EmailChangeCard() {
@@ -36,7 +37,12 @@ export function EmailChangeCard() {
 
     const trimmedEmail = newEmail.trim().toLowerCase()
     if (!trimmedEmail || !password) {
-      setError('Enter both your new email address and your current password.')
+      setError('Enter both your new Gmail address and your current password.')
+      return
+    }
+    const gmailErr = validateGmailAddress(trimmedEmail, 'New Login Gmail')
+    if (gmailErr) {
+      setError(gmailErr)
       return
     }
 
@@ -137,7 +143,10 @@ export function EmailChangeCard() {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+    <section
+      id="change-login-email"
+      className="scroll-mt-24 rounded-2xl border border-university-200/80 bg-white p-6 shadow-xs sm:p-8"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-university-50 text-university-600">
@@ -252,7 +261,7 @@ export function EmailChangeCard() {
                 htmlFor="new-login-email"
                 className="block text-sm font-medium text-slate-700"
               >
-                New Email Address
+                New Login Email (Gmail)
               </label>
               <input
                 id="new-login-email"
@@ -260,7 +269,7 @@ export function EmailChangeCard() {
                 required
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                placeholder="new-email@gmail.com"
+                placeholder="yournewname@gmail.com"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-charcoal focus:border-university-600 focus:outline-none"
               />
             </div>

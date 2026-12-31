@@ -4,16 +4,51 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 import secrets
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import EmailMultiAlternatives
+from django.core.validators import validate_email
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .models import EmailVerificationPurpose, EmailVerificationToken, User
+
+_GMAIL_LOCAL_RE = re.compile(r'^[a-z0-9](?:[a-z0-9.]*[a-z0-9])?$')
+
+
+def validate_gmail_address(raw_email: str, *, field_label: str = 'Email address') -> str:
+    """Validate and normalize a strict @gmail.com address matching real Gmail rules."""
+    cleaned = (raw_email or '').strip().lower()
+    if not cleaned:
+        raise DjangoValidationError(f'{field_label} is required.')
+    try:
+        validate_email(cleaned)
+    except DjangoValidationError as exc:
+        raise DjangoValidationError(f'Enter a valid Gmail address for {field_label.lower()}.') from exc
+
+    local_part, _, domain = cleaned.rpartition('@')
+    if domain != 'gmail.com':
+        raise DjangoValidationError(
+            f'Only valid @gmail.com addresses are allowed for {field_label.lower()} (e.g. yourname@gmail.com).'
+        )
+
+    base_local = local_part.split('+', 1)[0]
+    if '..' in base_local or not _GMAIL_LOCAL_RE.fullmatch(base_local):
+        raise DjangoValidationError(
+            f'Enter a valid Gmail username for {field_label.lower()} (letters, numbers, and single dots only).'
+        )
+
+    dotless_length = len(base_local.replace('.', ''))
+    if dotless_length < 6 or dotless_length > 30:
+        raise DjangoValidationError(
+            f'Gmail username must be between 6 and 30 characters for {field_label.lower()}.'
+        )
+    return cleaned
 
 
 def _hash_secret(value: str) -> str:

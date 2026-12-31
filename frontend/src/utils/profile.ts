@@ -164,3 +164,30 @@ export function formatTitleCase(raw: string | null | undefined): string {
   }
   return cleaned
 }
+
+const GMAIL_LOCAL_RE = /^[a-z0-9](?:[a-z0-9.]*[a-z0-9])?$/
+
+export function validateGmailAddress(
+  raw: string,
+  fieldLabel = 'Gmail address',
+): string | null {
+  const cleaned = raw.trim().toLowerCase()
+  if (!cleaned) return `${fieldLabel} is required.`
+  const parts = cleaned.split('@')
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return `Enter a valid @gmail.com address for ${fieldLabel.toLowerCase()}.`
+  }
+  const [localPart, domain] = parts
+  if (domain !== 'gmail.com') {
+    return `Only valid @gmail.com addresses are allowed for ${fieldLabel.toLowerCase()} (e.g. yourname@gmail.com).`
+  }
+  const baseLocal = localPart.split('+', 1)[0]
+  if (baseLocal.includes('..') || !GMAIL_LOCAL_RE.test(baseLocal)) {
+    return `Enter a valid Gmail username for ${fieldLabel.toLowerCase()} (letters, numbers, and single dots only).`
+  }
+  const dotlessLength = baseLocal.replace(/\./g, '').length
+  if (dotlessLength < 6 || dotlessLength > 30) {
+    return `Gmail username must be between 6 and 30 characters for ${fieldLabel.toLowerCase()}.`
+  }
+  return null
+}

@@ -67,7 +67,7 @@ class Phase1AuthAndRBACTests(APITestCase):
 
     def _student_payload(self, **overrides):
         data = {
-            'email': 'student1@university.edu',
+            'email': 'student1@gmail.com',
             'password': 'StrongPassword!2026',
             'confirm_password': 'StrongPassword!2026',
             'first_name': 'Amina',
@@ -88,7 +88,7 @@ class Phase1AuthAndRBACTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(response.data['verification_required'])
-        user = User.objects.get(email='student1@university.edu')
+        user = User.objects.get(email='student1@gmail.com')
         self.assertEqual(user.role, UserRole.STUDENT)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
@@ -104,7 +104,7 @@ class Phase1AuthAndRBACTests(APITestCase):
         self.assertEqual(self.client.get(self.me_url).status_code, status.HTTP_403_FORBIDDEN)
         blocked_login = self.client.post(
             self.login_url,
-            {'email': 'student1@university.edu', 'password': 'StrongPassword!2026'},
+            {'email': 'student1@gmail.com', 'password': 'StrongPassword!2026'},
             format='json',
         )
         self.assertEqual(blocked_login.status_code, status.HTTP_403_FORBIDDEN)
@@ -114,7 +114,7 @@ class Phase1AuthAndRBACTests(APITestCase):
         code = self._extract_code()
         ver = self.client.post(
             self.verify_email_url,
-            {'email': 'student1@university.edu', 'code': code},
+            {'email': 'student1@gmail.com', 'code': code},
             format='json',
         )
         self.assertEqual(ver.status_code, status.HTTP_200_OK)
@@ -174,7 +174,7 @@ class Phase1AuthAndRBACTests(APITestCase):
             response = self.client.post(
                 self.register_url,
                 self._student_payload(
-                    email=f'{role.lower()}@university.edu',
+                    email=f"{role.lower().replace('_', '')}user@gmail.com",
                     student_id=f'ID-{role}',
                     role=role,
                 ),
@@ -195,7 +195,7 @@ class Phase1AuthAndRBACTests(APITestCase):
 
         login_resp = self.client.post(
             self.login_url,
-            {'email': 'Student1@University.EDU', 'password': 'StrongPassword!2026'},
+            {'email': 'Student1@Gmail.COM', 'password': 'StrongPassword!2026'},
             format='json',
         )
         self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
@@ -203,7 +203,7 @@ class Phase1AuthAndRBACTests(APITestCase):
 
         me_resp = self.client.get(self.me_url)
         self.assertEqual(me_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(me_resp.data['user']['email'], 'student1@university.edu')
+        self.assertEqual(me_resp.data['user']['email'], 'student1@gmail.com')
 
         logout_resp = self.client.post(self.logout_url)
         self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
@@ -296,7 +296,7 @@ class Phase1AuthAndRBACTests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('role', resp.data)
 
-        user = User.objects.get(email='student1@university.edu')
+        user = User.objects.get(email='student1@gmail.com')
         self.assertEqual(user.role, UserRole.STUDENT)
 
         ok_resp = self.client.patch(
@@ -408,7 +408,7 @@ class Phase1AuthAndRBACTests(APITestCase):
         allowed, _, _ = self._register_verify_and_login(
             client=csrf_client,
             csrf_token=csrf_token,
-            email='csrfstudent@university.edu',
+            email='csrfstudent@gmail.com',
             student_id='CSE-CSRF-01',
         )
         self.assertEqual(allowed.status_code, status.HTTP_201_CREATED)
@@ -2042,14 +2042,14 @@ class EmailVerificationAndChangeTests(APITestCase):
         return match.group(1)
 
     def test_verify_registration_via_one_click_link(self):
-        resp = self.client.post(self.register_url, self._register_payload(email='link@gmail.com'), format='json')
+        resp = self.client.post(self.register_url, self._register_payload(email='sazzadlink@gmail.com'), format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
         token = self._extract_token()
 
         ver = self.client.post(self.verify_url, {'token': token}, format='json')
         self.assertEqual(ver.status_code, status.HTTP_200_OK)
         self.assertTrue(ver.data['verified'])
-        user = User.objects.get(email='link@gmail.com')
+        user = User.objects.get(email='sazzadlink@gmail.com')
         self.assertTrue(user.is_active)
         self.assertTrue(user.is_email_verified)
 
@@ -2058,15 +2058,15 @@ class EmailVerificationAndChangeTests(APITestCase):
         self.assertEqual(reuse.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_fix_mistyped_email_before_activation(self):
-        self.client.post(self.register_url, self._register_payload(email='wrong@gmail.com'), format='json')
+        self.client.post(self.register_url, self._register_payload(email='wrongmail@gmail.com'), format='json')
         old_token = self._extract_token()
 
         # Wrong password rejected
         bad = self.client.post(
             self.fix_pending_url,
             {
-                'current_email': 'wrong@gmail.com',
-                'new_email': 'right@gmail.com',
+                'current_email': 'wrongmail@gmail.com',
+                'new_email': 'rightmail@gmail.com',
                 'password': 'WrongPassword!',
             },
             format='json',
@@ -2077,14 +2077,14 @@ class EmailVerificationAndChangeTests(APITestCase):
         ok = self.client.post(
             self.fix_pending_url,
             {
-                'current_email': 'wrong@gmail.com',
-                'new_email': 'right@gmail.com',
+                'current_email': 'wrongmail@gmail.com',
+                'new_email': 'rightmail@gmail.com',
                 'password': 'StrongPassword!2026',
             },
             format='json',
         )
         self.assertEqual(ok.status_code, status.HTTP_200_OK)
-        self.assertEqual(ok.data['email'], 'right@gmail.com')
+        self.assertEqual(ok.data['email'], 'rightmail@gmail.com')
 
         # Old token invalidated
         self.assertEqual(
@@ -2096,15 +2096,15 @@ class EmailVerificationAndChangeTests(APITestCase):
         new_code = self._extract_code()
         ver = self.client.post(
             self.verify_url,
-            {'email': 'right@gmail.com', 'code': new_code},
+            {'email': 'rightmail@gmail.com', 'code': new_code},
             format='json',
         )
         self.assertEqual(ver.status_code, status.HTTP_200_OK)
-        self.assertTrue(User.objects.filter(email='right@gmail.com', is_active=True).exists())
+        self.assertTrue(User.objects.filter(email='rightmail@gmail.com', is_active=True).exists())
 
     def test_authenticated_email_change_requires_verification_before_switch(self):
         user = User.objects.create_user(
-            email='old@gmail.com',
+            email='oldmail@gmail.com',
             password='StrongPassword!2026',
             first_name='Radia',
             last_name='Sultana',
@@ -2115,13 +2115,13 @@ class EmailVerificationAndChangeTests(APITestCase):
         self.client.force_authenticate(user=user)
 
         # Direct PATCH to email on /api/auth/me/ remains blocked
-        patch_resp = self.client.patch(self.me_url, {'email': 'new@gmail.com'}, format='json')
+        patch_resp = self.client.patch(self.me_url, {'email': 'newmail@gmail.com'}, format='json')
         self.assertEqual(patch_resp.status_code, status.HTTP_400_BAD_REQUEST)
 
         # Wrong password rejected
         wrong_pw = self.client.post(
             self.change_req_url,
-            {'new_email': 'new@gmail.com', 'password': 'Nope!'},
+            {'new_email': 'newmail@gmail.com', 'password': 'Nope!'},
             format='json',
         )
         self.assertEqual(wrong_pw.status_code, status.HTTP_400_BAD_REQUEST)
@@ -2129,22 +2129,87 @@ class EmailVerificationAndChangeTests(APITestCase):
         # Request change sends code to new email while old email stays active
         req = self.client.post(
             self.change_req_url,
-            {'new_email': 'new@gmail.com', 'password': 'StrongPassword!2026'},
+            {'new_email': 'newmail@gmail.com', 'password': 'StrongPassword!2026'},
             format='json',
         )
         self.assertEqual(req.status_code, status.HTTP_200_OK)
-        self.assertEqual(req.data['pending_email_change'], 'new@gmail.com')
+        self.assertEqual(req.data['pending_email_change'], 'newmail@gmail.com')
         user.refresh_from_db()
-        self.assertEqual(user.email, 'old@gmail.com')
+        self.assertEqual(user.email, 'oldmail@gmail.com')
 
         # Confirm via 6-digit code switches email cleanly
         code = self._extract_code()
         confirm = self.client.post(
             self.verify_url,
-            {'email': 'new@gmail.com', 'code': code},
+            {'email': 'newmail@gmail.com', 'code': code},
             format='json',
         )
         self.assertEqual(confirm.status_code, status.HTTP_200_OK)
         user.refresh_from_db()
-        self.assertEqual(user.email, 'new@gmail.com')
+        self.assertEqual(user.email, 'newmail@gmail.com')
         self.assertTrue(user.is_email_verified)
+
+    def test_rejects_non_gmail_and_malformed_gmail_addresses(self):
+        # Registration rejects fake domain like sdfadjflkjl@akdsf.com
+        for bad_email in (
+            'sdfadjflkjl@akdsf.com',
+            'student@yahoo.com',
+            'short@gmail.com',
+            'bad..dots@gmail.com',
+        ):
+            reg = self.client.post(
+                self.register_url,
+                self._register_payload(email=bad_email, student_id='41240102888'),
+                format='json',
+            )
+            self.assertEqual(reg.status_code, status.HTTP_400_BAD_REQUEST, bad_email)
+            self.assertIn('email', reg.data)
+
+        # Registration rejects non-Gmail recovery email
+        rec_bad = self.client.post(
+            self.register_url,
+            self._register_payload(
+                email='validuser@gmail.com',
+                recovery_email='sdfadjflkjl@akdsf.com',
+                student_id='41240102887',
+            ),
+            format='json',
+        )
+        self.assertEqual(rec_bad.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('recovery_email', rec_bad.data)
+
+        # Authenticated profile update rejects non-Gmail recovery email
+        user = User.objects.create_user(
+            email='dilucgaming89@gmail.com',
+            password='StrongPassword!2026',
+            first_name='Diluc',
+            last_name='Spencer',
+            role=UserRole.STUDENT,
+            is_active=True,
+            is_email_verified=True,
+        )
+        self.client.force_authenticate(user=user)
+        patch_bad = self.client.patch(
+            self.me_url,
+            {'recovery_email': 'sdfadjflkjl@akdsf.com'},
+            format='json',
+        )
+        self.assertEqual(patch_bad.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('recovery_email', patch_bad.data)
+
+        # Email change request rejects non-Gmail address
+        chg_bad = self.client.post(
+            self.change_req_url,
+            {'new_email': 'sdfadjflkjl@akdsf.com', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(chg_bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid recovery Gmail succeeds
+        patch_ok = self.client.patch(
+            self.me_url,
+            {'recovery_email': 'diluc.backup@gmail.com'},
+            format='json',
+        )
+        self.assertEqual(patch_ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_ok.data['user']['recovery_email'], 'diluc.backup@gmail.com')

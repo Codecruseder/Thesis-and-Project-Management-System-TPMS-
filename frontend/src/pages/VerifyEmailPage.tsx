@@ -9,6 +9,7 @@ import { ApiError, prefetchCsrfToken } from '../api/client'
 import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { CheckCircleIcon, MailIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
+import { validateGmailAddress } from '../utils/profile'
 
 interface VerifyLocationState {
   email?: string
@@ -138,7 +139,12 @@ export function VerifyEmailPage() {
     setStatusMessage(null)
 
     if (!email.trim() || !correctedEmail.trim() || !fixPassword) {
-      setError('Enter your current mistyped email, corrected email, and password.')
+      setError('Enter your current mistyped email, corrected Gmail, and password.')
+      return
+    }
+    const gmailErr = validateGmailAddress(correctedEmail, 'Corrected Gmail')
+    if (gmailErr) {
+      setError(gmailErr)
       return
     }
 
@@ -323,7 +329,7 @@ export function VerifyEmailPage() {
                   required
                   value={correctedEmail}
                   onChange={(e) => setCorrectedEmail(e.target.value)}
-                  placeholder="Correct email address"
+                  placeholder="correctname@gmail.com"
                   className="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none"
                 />
                 <input

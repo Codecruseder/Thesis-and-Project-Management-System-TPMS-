@@ -9,6 +9,7 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 
+from .email_verification import validate_gmail_address
 from .models import (
     CoordinatorProfile,
     FacultyProfile,
@@ -376,7 +377,13 @@ class FacultyProfileSerializer(serializers.ModelSerializer):
         return _clean_social_links(value)
 
     def validate_recovery_email(self, value: str) -> str:
-        return (value or '').strip().lower()
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return ''
+        try:
+            return validate_gmail_address(cleaned, field_label='Recovery Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
@@ -479,15 +486,24 @@ class StudentRegistrationSerializer(serializers.Serializer):
     batch_or_semester = serializers.CharField(max_length=60)
 
     def validate_email(self, value: str) -> str:
-        normalized = value.strip().lower()
+        try:
+            normalized = validate_gmail_address(value, field_label='Login Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
         if User.objects.filter(email__iexact=normalized).exists():
             raise serializers.ValidationError(
-                'An account with this email address already exists.'
+                'An account with this Gmail address already exists.'
             )
         return normalized
 
     def validate_recovery_email(self, value: str) -> str:
-        return (value or '').strip().lower()
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return ''
+        try:
+            return validate_gmail_address(cleaned, field_label='Recovery Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
     def validate_student_id(self, value: str) -> str:
         cleaned = value.strip()
@@ -629,7 +645,13 @@ class ProfileUpdateSerializer(serializers.Serializer):
     )
 
     def validate_recovery_email(self, value: str) -> str:
-        return (value or '').strip().lower()
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return ''
+        try:
+            return validate_gmail_address(cleaned, field_label='Recovery Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
@@ -1147,7 +1169,13 @@ class FacultyManageUpdateSerializer(serializers.Serializer):
     )
 
     def validate_recovery_email(self, value: str) -> str:
-        return (value or '').strip().lower()
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return ''
+        try:
+            return validate_gmail_address(cleaned, field_label='Recovery Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)
@@ -1345,15 +1373,24 @@ class StudentManageCreateSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def validate_email(self, value: str) -> str:
-        normalized = value.strip().lower()
+        try:
+            normalized = validate_gmail_address(value, field_label='Login Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
         if User.objects.filter(email__iexact=normalized).exists():
             raise serializers.ValidationError(
-                'An account with this email address already exists.'
+                'An account with this Gmail address already exists.'
             )
         return normalized
 
     def validate_recovery_email(self, value: str) -> str:
-        return (value or '').strip().lower()
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return ''
+        try:
+            return validate_gmail_address(cleaned, field_label='Recovery Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
     def validate_student_id(self, value: str) -> str:
         cleaned = value.strip()
@@ -1457,7 +1494,13 @@ class StudentManageUpdateSerializer(serializers.Serializer):
     )
 
     def validate_recovery_email(self, value: str) -> str:
-        return (value or '').strip().lower()
+        cleaned = (value or '').strip().lower()
+        if not cleaned:
+            return ''
+        try:
+            return validate_gmail_address(cleaned, field_label='Recovery Gmail')
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
     def validate_research_interests(self, value):
         return _clean_research_interests(value)

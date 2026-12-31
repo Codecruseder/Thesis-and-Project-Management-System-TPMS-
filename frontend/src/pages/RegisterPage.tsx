@@ -5,6 +5,7 @@ import { AuthVideoLayout } from '../components/AuthVideoLayout'
 import { EyeIcon, EyeOffIcon, GraduationCapIcon } from '../components/icons'
 import { useAuth } from '../context/useAuth'
 import { ROLE_DASHBOARD_PATHS } from '../types/auth'
+import { validateGmailAddress } from '../utils/profile'
 
 export function RegisterPage() {
   const { user, register } = useAuth()
@@ -44,14 +45,22 @@ export function RegisterPage() {
     setError(null)
     setFieldErrors({})
 
+    const nextFieldErrors: Record<string, string[]> = {}
+    const emailErr = validateGmailAddress(form.email, 'Login Gmail')
+    if (emailErr) nextFieldErrors.email = [emailErr]
+    if (form.recovery_email.trim()) {
+      const recErr = validateGmailAddress(form.recovery_email, 'Recovery Gmail')
+      if (recErr) nextFieldErrors.recovery_email = [recErr]
+    }
     if (form.password.length < 6) {
-      setFieldErrors({ password: ['Password must be at least 6 characters long.'] })
-      setError('Please fix the highlighted fields.')
-      return
+      nextFieldErrors.password = ['Password must be at least 6 characters long.']
     }
     if (form.password !== form.confirm_password) {
-      setFieldErrors({ confirm_password: ['Passwords do not match.'] })
-      setError('Passwords do not match.')
+      nextFieldErrors.confirm_password = ['Passwords do not match.']
+    }
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors)
+      setError('Please fix the highlighted fields.')
       return
     }
 
@@ -155,7 +164,7 @@ export function RegisterPage() {
               htmlFor="email"
               className="block text-xs font-medium text-slate-700 sm:text-[13px]"
             >
-              Email Address
+              Email Address (Gmail)
             </label>
             <input
               id="email"
@@ -165,7 +174,7 @@ export function RegisterPage() {
               autoComplete="email"
               value={form.email}
               onChange={(e) => updateField('email', e.target.value)}
-              placeholder="student@university.edu"
+              placeholder="yourname@gmail.com"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-xs text-slate-900 focus:border-university-600 focus:outline-none sm:py-2 sm:text-[13px]"
             />
             {renderFieldError('email')}

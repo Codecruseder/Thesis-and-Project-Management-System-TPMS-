@@ -26,6 +26,7 @@ from rest_framework.views import APIView
 from .email_verification import (
     issue_email_verification,
     send_email_verification,
+    validate_gmail_address,
     verify_by_code,
     verify_by_link_token,
 )
@@ -1097,15 +1098,20 @@ class PendingRegistrationEmailUpdateView(APIView):
     throttle_classes = [EmailVerifyRequestIPThrottle]
 
     def post(self, request):
-        current_email = _validate_email_address(str(request.data.get('current_email', '') or ''))
-        new_email = _validate_email_address(str(request.data.get('new_email', '') or ''))
+        raw_current = str(request.data.get('current_email', '') or '').strip().lower()
+        raw_new = str(request.data.get('new_email', '') or '')
         password = str(request.data.get('password', '') or '')
 
-        if not current_email or not new_email or not password:
+        current_email = _validate_email_address(raw_current)
+        if not current_email or not password:
             return Response(
-                {'detail': 'Current email, corrected email, and password are required.'},
+                {'detail': 'Current email, corrected Gmail, and password are required.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        try:
+            new_email = validate_gmail_address(raw_new, field_label='Corrected Gmail')
+        except DjangoValidationError as exc:
+            return Response({'detail': exc.messages[0]}, status=status.HTTP_400_BAD_REQUEST)
         if current_email == new_email:
             return Response(
                 {'detail': 'Enter a different email address from your current one.'},
@@ -1173,14 +1179,17 @@ class EmailChangeRequestView(APIView):
     throttle_classes = [EmailVerifyRequestIPThrottle]
 
     def post(self, request):
-        new_email = _validate_email_address(str(request.data.get('new_email', '') or ''))
-        password = str(request.data.get('password', '') or '')
-
-        if not new_email:
+        try:
+            new_email = validate_gmail_address(
+                str(request.data.get('new_email', '') or ''),
+                field_label='New Login Gmail',
+            )
+        except DjangoValidationError as exc:
             return Response(
-                {'detail': 'Please enter a valid new email address.'},
+                {'detail': exc.messages[0]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        password = str(request.data.get('password', '') or '')
         if not password or not request.user.check_password(password):
             return Response(
                 {'detail': 'Your current password is incorrect.'},
